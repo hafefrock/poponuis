@@ -13,18 +13,15 @@ Folder `baju/` terpisah dari setelan di folder `pakaian/`. Tiap baju sudah denga
 
 ## Sablon (baju 1, 2, 3, 5)
 
-1. Buka template baju di aplikasi edit gambar.
-2. Taruh desain di dalam kotak putus-putus.
-3. Sembunyikan template, simpan sebagai PNG 2048 x 2048 berlatar transparan ke
-   `karakter/poponuis/sablon/`.
+Taruh PNG berlatar transparan (ukuran berapa saja) di `karakter/poponuis/sablon/`.
+Gambar otomatis dikecilkan pas di dada.
 
 ```js
 await nuis.baju(1);
 await nuis.sablon('karakter/poponuis/sablon/contoh.png');
 await nuis.sablon('karakter/poponuis/sablon/contoh.png', { warna: '#222222' });  // kain hitam
+await nuis.sablon('karakter/poponuis/sablon/contoh.png', { ukuran: 0.6 });     // sablon lebih kecil
 ```
-
-Template hanya untuk membuat desain, tidak perlu ditaruh di repo.
 
 ## Motif (baju 4 dan 6)
 

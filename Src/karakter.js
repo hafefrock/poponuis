@@ -17,6 +17,22 @@ export const UKURAN = { poponuis: 1, kucing: 0.6, tikus: 0.45 };
 const NAMA_FOLDER = { tikus: 'Tikus' };
 const folder = (nama) => FOLDER + (NAMA_FOLDER[nama] ?? nama);
 
+// Kotak terkecil yang berisi bagian tidak transparan dari gambar.
+function batasGambar(gambar) {
+  const l = gambar.width, t = gambar.height;
+  const c = document.createElement('canvas'); c.width = l; c.height = t;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(gambar, 0, 0);
+  const data = g.getImageData(0, 0, l, t).data;
+  let x0 = l, y0 = t, x1 = -1, y1 = -1;
+  for (let y = 0; y < t; y++) for (let x = 0; x < l; x++) {
+    if (data[(y * l + x) * 4 + 3] > 16) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  return x1 < 0 ? { x: 0, y: 0, l, t } : { x: x0, y: y0, l: x1 - x0 + 1, t: y1 - y0 + 1 };
+}
+
 class Karakter {
   constructor(nama, gltf) {
     this.nama = nama;
@@ -73,14 +89,29 @@ class Karakter {
     }
   }
 
-  // Pasang sablon di bagian depan baju dasar 1, 2, 3, 5. Gambar mengikuti
-  // template 2048 x 2048; bagian transparan memakai warna kain.
-  async sablon(url, { warna = '#ffffff' } = {}) {
+  // Pasang sablon di bagian depan baju dasar 1, 2, 3, 5. Gambar ukuran apa saja
+  // otomatis dikecilkan pas di dada; bagian transparan memakai warna kain.
+  // Gambar 2048 x 2048 yang sudah di dalam kotak template dibiarkan posisinya.
+  // ukuran = 1 penuh, 0.5 setengah (hanya untuk gambar yang dipaskan otomatis).
+  async sablon(url, { warna = '#ffffff', ukuran = 1 } = {}) {
     const gambar = url && await new THREE.ImageLoader().loadAsync(url);
     const kanvas = document.createElement('canvas'); kanvas.width = kanvas.height = 2048;
     const g = kanvas.getContext('2d');
     g.fillStyle = warna; g.fillRect(0, 0, 2048, 2048);
-    if (gambar) g.drawImage(gambar, 0, 0, 2048, 2048);
+    if (gambar) {
+      // area sablon pada template (hoodie lebih pendek karena ada kantong)
+      const area = { x: 560, y: 600, l: 928, t: this.nomorPakaian === 5 ? 780 : 960 };
+      const isi = batasGambar(gambar);
+      const sudahPas = ukuran === 1 && gambar.width === 2048 && gambar.height === 2048
+        && isi.x >= area.x - 8 && isi.y >= area.y - 8
+        && isi.x + isi.l <= area.x + area.l + 8 && isi.y + isi.t <= area.y + area.t + 8;
+      if (sudahPas) g.drawImage(gambar, 0, 0);
+      else {
+        const skala = Math.min(area.l / isi.l, area.t / isi.t) * ukuran;
+        const l = isi.l * skala, t = isi.t * skala;
+        g.drawImage(gambar, isi.x, isi.y, isi.l, isi.t, area.x + (area.l - l) / 2, area.y + (area.t - t) / 2, l, t);
+      }
+    }
     g.fillStyle = warna; g.fillRect(0, 0, 24, 24);   // pojok dipakai belakang dan lengan
     const tekstur = new THREE.CanvasTexture(kanvas);
     tekstur.flipY = false; tekstur.colorSpace = THREE.SRGBColorSpace; tekstur.anisotropy = 8;
