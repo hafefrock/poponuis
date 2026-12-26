@@ -53,6 +53,7 @@ class Karakter {
     this.aksi = null;
     this.dipakai = [];
     this.nomorPakaian = 0;
+    this.celanaDipakai = [];
     this.gerak = null;
   }
 
@@ -144,6 +145,44 @@ class Karakter {
   // 1 kaos, 2 oversize, 3 lengan panjang, 4 kemeja, 5 hoodie, 6 jaket denim.
   baju(nomor) { return this.pasang('baju', nomor); }
 
+  // Ganti celana saja: 1 sampai 5 (folder celana/). 0 = kembali ke celana bawaan baju.
+  // 1 jeans, 2 chino, 3 cargo, 4 celana pendek, 5 jogger.
+  async celana(nomor, { warna } = {}) {
+    const meshes = [];
+    if (nomor !== 0) {
+      const no = String(nomor).padStart(2, '0');
+      const gltf = await loader.loadAsync(`${folder(this.nama)}/celana/celana_${no}.glb`);
+      gltf.scene.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+    }
+    this.buang(this.celanaDipakai);
+    for (const m of meshes) {
+      if (warna && m.material.name === 'Celana') m.material.color.set(warna);
+      this.ikatKeBadan(m); this.celanaDipakai.push(m);
+    }
+    this.aturCelana();
+    return this;
+  }
+
+  // Sembunyikan celana bawaan baju kalau sedang memakai celana terpisah.
+  aturCelana() {
+    for (const o of this.dipakai) if (o.userData.celanaBawaan) o.visible = !this.celanaDipakai.length;
+  }
+
+  ikatKeBadan(m) {
+    const tulang = m.skeleton.bones.map((b) => this.tulang[b.name]);
+    m.bind(new THREE.Skeleton(tulang, m.skeleton.boneInverses), m.bindMatrix);
+    m.frustumCulled = false; m.castShadow = true;
+    this.badan.add(m);
+  }
+
+  buang(daftar) {
+    for (const o of daftar) {
+      o.removeFromParent();
+      o.traverse((c) => { if (c.isMesh) { c.geometry.dispose(); c.material.dispose(); } });
+    }
+    daftar.length = 0;
+  }
+
   async pasang(jenis, nomor) {
     if (nomor === 0) { this.lepas(); return this; }
     const no = String(nomor).padStart(2, '0');
@@ -151,17 +190,13 @@ class Karakter {
     this.lepas();
     const baju = [], aksesoriKepala = [];
     gltf.scene.traverse((o) => {
-      if (o.isSkinnedMesh) baju.push(o);
+      if (o.isSkinnedMesh) { o.userData.celanaBawaan = /_pants$/.test(o.parent.name); baju.push(o); }
       if (/^Set\d+_head$/.test(o.name)) aksesoriKepala.push(o);
     });
-    for (const m of baju) {
-      const tulang = m.skeleton.bones.map((b) => this.tulang[b.name]);
-      m.bind(new THREE.Skeleton(tulang, m.skeleton.boneInverses), m.bindMatrix);
-      m.frustumCulled = false; m.castShadow = true;
-      this.badan.add(m); this.dipakai.push(m);
-    }
+    for (const m of baju) { this.ikatKeBadan(m); this.dipakai.push(m); }
     for (const a of aksesoriKepala) { this.tulang.Head.add(a); this.dipakai.push(a); }
     this.nomorPakaian = nomor;
+    this.aturCelana();
     return this;
   }
 
