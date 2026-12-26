@@ -13,7 +13,6 @@ Ceritanya dipahami tanpa bahasa: hewan tidak bicara, Poponuis bicara sedikit saj
 
 ## Susunan folder
 
-    index.html                    halaman pemutar film
     adegan/adegan.js              naskah film (komedi rebutan keju, 10 detik)
     Src/karakter.js               pemanggil karakter, animasi, ekspresi, kamera
     Src/latar.js                  ruang tamu dan benda (keju, bintang pusing)
@@ -28,13 +27,19 @@ kodenya juga harus diubah.
 
 ## Menjalankan film
 
-**Di GitHub:** buka Settings > Pages > Deploy from a branch > `main` > `/ (root)` > Save.
-Tunggu beberapa menit, lalu buka https://hafefrock.github.io/poponuis/ dan tekan **Putar Film**.
+Repo ini belum punya halaman pemutar (`index.html`), jadi film belum bisa diputar langsung
+dari GitHub Pages. Pemutar perlu membuat `Panggung` dari `Src/karakter.js`, lalu memanggil
+fungsi di `adegan/adegan.js`:
 
-**Di komputer:** jalankan `python3 -m http.server` di folder ini, lalu buka http://localhost:8000.
-Membuka `index.html` langsung dari file tidak bisa.
+```js
+import { Panggung } from './Src/karakter.js';
+import adegan from './adegan/adegan.js';
 
-Untuk memutar ulang, muat ulang halaman.
+const panggung = new Panggung();
+adegan(panggung);
+```
+
+Suara baru aktif setelah `panggung.aktifkanSuara()` dipanggil dari sentuhan atau klik.
 
 ## Membuat adegan
 
