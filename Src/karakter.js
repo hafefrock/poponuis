@@ -166,6 +166,29 @@ class Karakter {
   // Sembunyikan celana bawaan baju kalau sedang memakai celana terpisah.
   aturCelana() {
     for (const o of this.dipakai) if (o.userData.celanaBawaan) o.visible = !this.celanaDipakai.length;
+    this.rapikanPinggul(this.celanaDipakai.length > 0);
+  }
+
+  // Ratakan bagian depan pinggul badan supaya tidak menonjol menembus celana.
+  rapikanPinggul(pakaiCelana) {
+    const badan = this.badan.getObjectByName('BodyAndHead_Mesh');
+    if (!badan) return;
+    const p = badan.geometry.attributes.position;
+    badan.userData.asli ??= p.array.slice();
+    const asli = badan.userData.asli;
+    const batas = [[1.38, 0.09], [1.47, 0.145], [1.55, 0.165], [1.64, 0.18], [1.73, 0.185]];
+    for (let i = 0; i < p.count; i++) {
+      let x = asli[i * 3], z = asli[i * 3 + 2];
+      const y = asli[i * 3 + 1];
+      if (pakaiCelana && y < 1.73) {
+        let maks = batas[0][1];
+        for (let j = 1; j < batas.length; j++) if (y > batas[j - 1][0]) maks = THREE.MathUtils.mapLinear(Math.min(y, batas[j][0]), batas[j - 1][0], batas[j][0], batas[j - 1][1], batas[j][1]);
+        x = THREE.MathUtils.clamp(x, -0.262, 0.262);
+        z = Math.min(z, maks * Math.sqrt(Math.max(0.12, 1 - (x / 0.285) ** 2)));
+      }
+      p.setXYZ(i, x, y, z);
+    }
+    p.needsUpdate = true;
   }
 
   ikatKeBadan(m) {
