@@ -13,6 +13,10 @@ export const EKSPRESI = ['netral', 'senang', 'tertawa', 'kaget', 'marah', 'sedih
 // Ukuran tiap karakter (1 = ukuran asli file). Ubah angka di sini kalau perlu.
 export const UKURAN = { poponuis: 1, kucing: 0.6, tikus: 0.45 };
 
+// Kalau nama folder di /karakter berbeda dari nama panggilan, daftarkan di sini.
+const NAMA_FOLDER = { tikus: 'Tikus' };
+const folder = (nama) => FOLDER + (NAMA_FOLDER[nama] ?? nama);
+
 class Karakter {
   constructor(nama, gltf) {
     this.nama = nama;
@@ -73,7 +77,7 @@ class Karakter {
   async pakai(nomor) {
     if (nomor === 0) { this.lepas(); return this; }
     const no = String(nomor).padStart(2, '0');
-    const gltf = await loader.loadAsync(`${FOLDER}${this.nama}/pakaian/pakaian_${no}.glb`);
+    const gltf = await loader.loadAsync(`${folder(this.nama)}/pakaian/pakaian_${no}.glb`);
     this.lepas();
     const baju = [], aksesoriKepala = [];
     gltf.scene.traverse((o) => {
@@ -199,7 +203,7 @@ export class Panggung {
 
   // Panggil karakter berdasarkan nama folder di /karakter
   async buatKarakter(nama, { pakaian = 0, x = 0, z = 0, animasi = 'idle', ukuran = UKURAN[nama] ?? 1 } = {}) {
-    const gltf = await loader.loadAsync(`${FOLDER}${nama}/badan.glb`);
+    const gltf = await loader.loadAsync(`${folder(nama)}/badan.glb`);
     const k = new Karakter(nama, gltf);
     k.objek.scale.setScalar(ukuran);
     k.posisi(x, z).main(animasi);

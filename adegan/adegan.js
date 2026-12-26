@@ -1,5 +1,5 @@
 // Komedi 10 detik tanpa dialog: rebutan keju
-import { ruangTamu, keju, bintangPusing } from '../src/latar.js';
+import { ruangTamu, keju, bintangPusing } from '../Src/latar.js';
 
 export default async function adegan3(panggung) {
   const LUBANG = 3.2;
