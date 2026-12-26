@@ -100,14 +100,15 @@ class Karakter {
     g.fillStyle = warna; g.fillRect(0, 0, 2048, 2048);
     if (gambar) {
       // area sablon pada template (hoodie lebih pendek karena ada kantong)
-      const area = { x: 560, y: 600, l: 928, t: this.nomorPakaian === 5 ? 780 : 960 };
+      const hoodie = this.nomorPakaian === 5;
+      const area = { x: 560, y: hoodie ? 530 : 600, l: 928, t: hoodie ? 780 : 960 };
       const isi = batasGambar(gambar);
       const sudahPas = ukuran === 1 && gambar.width === 2048 && gambar.height === 2048
         && isi.x >= area.x - 8 && isi.y >= area.y - 8
         && isi.x + isi.l <= area.x + area.l + 8 && isi.y + isi.t <= area.y + area.t + 8;
       if (sudahPas) g.drawImage(gambar, 0, 0);
       else {
-        const skala = Math.min(area.l / isi.l, area.t / isi.t) * ukuran;
+        const skala = Math.min(area.l / isi.l, area.t / isi.t) * 1.2 * ukuran;   // 1.2 = sedikit lebih besar dari kotak template
         const l = isi.l * skala, t = isi.t * skala;
         g.drawImage(gambar, isi.x, isi.y, isi.l, isi.t, area.x + (area.l - l) / 2, area.y + (area.t - t) / 2, l, t);
       }
