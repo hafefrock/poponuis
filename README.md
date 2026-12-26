@@ -6,6 +6,25 @@ otomatis oleh GitHub Actions menjadi MP4. Gayanya seperti Tom and Jerry, untuk p
 > **Untuk AI yang membaca repo ini:** baca file ini sampai habis sebelum mengubah apa pun.
 > Bicaralah dengan pemilik repo dalam bahasa Indonesia yang sederhana dan singkat.
 
+## Karakter dan cerita
+
+| Karakter | Siapa | Sifat | Tinggi |
+|---|---|---|---|
+| **Poponuis** (`poponuis`) | **alien** berkulit pink, laki-laki, berperan seperti majikan (pemilik rumah) manusia | ingin hidup tenang, tapi selalu terganggu | tinggi |
+| **Kucing** (`kucing`) | kucing oranye | suka mengejar tikus | sedang |
+| **Tikus** (`tikus`, tanpa nama) | tikus | usil, sering mengganggu | kecil |
+
+Pola cerita dasar (seperti Tom and Jerry):
+
+1. Poponuis sedang santai atau sibuk dengan urusannya.
+2. Tikus datang mengganggu.
+3. Kucing mengejar tikus, keributannya makin mengganggu Poponuis.
+4. Poponuis kesal lalu **ikut mengejar**.
+5. Kekacauan memuncak, ditutup dengan akhir yang lucu (biasanya Poponuis yang sial).
+
+Ini pola dasar, bukan urutan wajib. Kadang hanya tikus yang mengganggu Poponuis.
+Poponuis bukan manusia: jangan diubah jadi manusia biasa (kulitnya tetap pink, bentuknya tetap).
+
 ## Aturan proyek (jangan dilanggar)
 
 1. Cerita harus dipahami **tanpa bahasa**. Kucing dan tikus **tidak bicara**; Poponuis hanya sedikit.
