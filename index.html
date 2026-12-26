@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Film Poponuis</title>
+  <style>body { margin: 0; overflow: hidden; }</style>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <button id="putar" style="position:fixed;inset:0;margin:auto;width:180px;height:60px;font:700 20px system-ui">Putar Film</button>
+  <script type="module">
+    import { Panggung } from './Src/karakter.js';
+    import adegan from './adegan/adegan.js';
+    const tombol = document.getElementById('putar');
+    tombol.onclick = () => {
+      tombol.remove();
+      const panggung = new Panggung();
+      panggung.aktifkanSuara();
+      adegan(panggung);
+    };
+  </script>
+</body>
+</html>
