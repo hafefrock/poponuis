@@ -353,6 +353,7 @@ export class Panggung {
     this.waktu = 0;
     this.daftarSuara = [];
     this.audio = null;
+    this.guncang = new THREE.Vector3();   // getaran layar (lihat efek.js)
     this.tugas = [];      // tunggu() dan gerak kamera, mengikuti jam film
     this.jam = new THREE.Clock();
     const ukur = () => {
@@ -383,7 +384,9 @@ export class Panggung {
     for (const f of this.pembaru) f(dt);
     this.tugas = this.tugas.filter((tugas) => !tugas(dt));
     this.kameraObj.lookAt(this.lihat);
+    this.kameraObj.position.add(this.guncang);
     this.gaya.render(this.scene, this.kameraObj, new Set(this.karakter.map((k) => k.objek)));
+    this.kameraObj.position.sub(this.guncang);
   }
 
   // Panggil karakter berdasarkan nama folder di /karakter

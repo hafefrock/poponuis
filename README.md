@@ -1,147 +1,177 @@
 # Poponuis
 
-Film komedi animasi 3D yang dibuat dengan kode (three.js 0.170.0).
-Ceritanya dipahami tanpa bahasa: hewan tidak bicara, Poponuis bicara sedikit saja.
+Film komedi animasi 3D yang **seluruhnya dibuat dengan kode** (three.js 0.170.0) dan dirender
+otomatis oleh GitHub Actions menjadi MP4. Gayanya seperti Tom and Jerry, untuk penonton global.
 
-## Karakter
+> **Untuk AI yang membaca repo ini:** baca file ini sampai habis sebelum mengubah apa pun.
+> Bicaralah dengan pemilik repo dalam bahasa Indonesia yang sederhana dan singkat.
 
-| Nama panggilan | Siapa | Tinggi | Ukuran | Pakaian |
-|---|---|---|---|---|
-| `poponuis` | manusia (pria) | tinggi | 1 | 15 set |
-| `kucing` | kucing oranye | sedang | 0.6 | tidak ada |
-| `tikus` | tikus | kecil | 0.45 | tidak ada |
+## Aturan proyek (jangan dilanggar)
+
+1. Cerita harus dipahami **tanpa bahasa**. Kucing dan tikus **tidak bicara**; Poponuis hanya sedikit.
+2. Kucing dan tikus **tidak diberi pakaian**. Poponuis laki-laki, pakaiannya gaya pria.
+3. Karakter **tanpa garis tepi**. Gaya visual sudah diatur di `Src/gaya.js`.
+4. Pemilik tidak memakai branch terpisah: semua perubahan **langsung ke `main`**.
+5. Tikus tidak punya nama. Tinggi: Poponuis (tinggi) > kucing (sedang) > tikus (kecil).
+6. Huruf besar/kecil nama folder harus persis (`Src/`, `karakter/Tikus/`).
 
 ## Susunan folder
 
-    adegan/adegan.js              naskah film (komedi rebutan keju, 10 detik)
-    Src/karakter.js               pemanggil karakter, animasi, ekspresi, kamera
-    Src/latar.js                  ruang tamu dan benda (keju, bintang pusing)
-    Src/suara.js                  musik dan efek suara
-    karakter/poponuis/badan.glb   Poponuis polos
-    karakter/poponuis/pakaian/    pakaian_01.glb sampai pakaian_15.glb
-    karakter/kucing/badan.glb     Kucing
-    karakter/Tikus/badan.glb      Tikus
+    film/<nama-film>/film.json     daftar adegan sebuah film
+    film/<nama-film>/adegan1.js    naskah satu adegan
+    film/contoh/                   contoh lengkap (2 adegan)
+    Src/karakter.js                karakter, pakaian, animasi, ekspresi, kamera (class Panggung)
+    Src/efek.js                    efek kartun
+    Src/suara.js                   musik dan efek suara
+    Src/latar.js                   tempat dan benda (ruang tamu, keju, bintang)
+    Src/gaya.js                    tampilan: toon lembut, cahaya hangat, latar buram
+    karakter/                      model 3D (.glb) dan gambar sablon/motif
+    render/                        mesin render (dipakai GitHub Actions)
+    .github/workflows/render.yml   alur otomatis
 
-Huruf besar dan kecil pada nama folder harus persis sama. Kalau nama folder diubah,
-kodenya juga harus diubah.
+## Membuat film baru
 
-## Menjalankan film
+1. Buat folder `film/judul-film/` (tanpa spasi).
+2. Tulis `adegan1.js`, `adegan2.js`, dan seterusnya.
+3. Tulis `film.json` **paling akhir**, karena menyimpannya langsung memulai render:
 
-Repo ini belum punya halaman pemutar (`index.html`), jadi film belum bisa diputar langsung
-dari GitHub Pages. Pemutar perlu membuat `Panggung` dari `Src/karakter.js`, lalu memanggil
-fungsi di `adegan/adegan.js`:
-
-```js
-import { Panggung } from './Src/karakter.js';
-import adegan from './adegan/adegan.js';
-
-const panggung = new Panggung();
-adegan(panggung);
+```json
+{ "judul": "Judul Film", "ukuran": [1920, 1080], "fps": 24, "adegan": ["adegan1.js", "adegan2.js"] }
 ```
 
-Suara baru aktif setelah `panggung.aktifkanSuara()` dipanggil dari sentuhan atau klik.
+Untuk mencoba cepat, pakai `"ukuran": [640, 360]`.
 
-## Membuat adegan
-
-Isi `adegan/adegan.js`. Bentuk dasarnya:
+## Bentuk satu adegan
 
 ```js
-import { ruangTamu } from '../Src/latar.js';
+import { ruangTamu } from '../../Src/latar.js';
+import { gepeng, getar } from '../../Src/efek.js';
 
 export default async function adegan(panggung) {
-  ruangTamu(panggung.scene);
-
+  ruangTamu(panggung.scene);                       // latar
   const nuis = await panggung.buatKarakter('poponuis', { pakaian: 1, x: -4 });
   const kucing = await panggung.buatKarakter('kucing', { x: 1 });
+  panggung.kamera({ posisi: [0, 2, 8], lihat: [0, 1.3, 0] });
 
-  await nuis.jalanKe(-1.5, 0);          // jalan, tunggu sampai tiba
-  nuis.main('surprised');               // gerakan
-  nuis.ekspresi('kaget');               // wajah
-  panggung.suara('kaget');              // suara
-  await panggung.tunggu(1);             // jeda 1 detik
-
-  kucing.main('laugh');
-  kucing.ekspresi('tertawa');
-  await panggung.tunggu(2);
+  panggung.suara('musikNgendap', 3);
+  await nuis.jalanKe(-1, 0, { animasi: 'sneak' }); // await = tunggu sampai selesai
+  nuis.main('surprised'); nuis.ekspresi('kaget');
+  panggung.suara('gubrak'); getar(panggung);
+  await gepeng(panggung, nuis);
+  kucing.main('laugh'); kucing.ekspresi('tertawa');
+  await panggung.tunggu(2);                        // adegan selesai saat fungsi selesai
 }
 ```
 
-Baris dengan `await` ditunggu sampai selesai. Tanpa `await`, gerakan berjalan bersamaan.
+Aturan penting:
 
-## Perintah
+- Lama adegan = lama fungsinya berjalan. Batas pengaman 600 detik (`export const maks = 900;` untuk mengubah).
+- Waktu **hanya** lewat `panggung.tunggu`, `jalanKe`, `kamera`, `teks`, efek, `animasikan`, dan `panggung.tiap`.
+  Jangan pakai `setTimeout`, `Date.now`, atau `requestAnimationFrame`.
+- Jangan pakai `Math.random` kalau hasil render harus sama setiap kali.
+- Tiap adegan berdiri sendiri: latar, karakter, dan posisi kamera dibuat ulang.
+  Supaya sambungan antar adegan mulus, awali adegan dari posisi akhir adegan sebelumnya.
+- Idealnya satu adegan 10 detik sampai 2 menit.
 
-### Karakter
+Posisi: `x` kiri (-) / kanan (+), `y` tinggi, `z` belakang (-) / depan (+). Dinding ruang tamu di `z = -2.5`.
 
-```js
-const k = await panggung.buatKarakter('poponuis', { pakaian: 3, x: 0, z: 0 });
-```
+## Perintah karakter
 
-Posisi: `x` kiri (-) dan kanan (+), `z` belakang (-) dan depan (+).
+`await panggung.buatKarakter(nama, { pakaian, x, z, animasi, ukuran })`, nama: `poponuis`, `kucing`, `tikus`.
 
 | Perintah | Hasil |
 |---|---|
-| `k.main('wave')` | animasi berulang |
-| `k.main('jump', { ulang: false })` | animasi sekali saja |
-| `k.ekspresi('marah')` | ganti wajah dengan halus |
-| `k.ekspresi('netral', { halus: 0 })` | ganti wajah langsung |
-| `await k.pakai(5)` | ganti pakaian, 1 sampai 15 (0 = polos) |
-| `k.posisi(2, 0)` | pindah langsung |
-| `k.hadap(0, 10)` | menghadap ke suatu titik |
-| `await k.jalanKe(2, 0)` | berjalan |
-| `await k.jalanKe(-2, 0, { lari: true })` | berlari |
-| `await k.jalanKe(1, 0, { animasi: 'sneak' })` | mengendap |
+| `k.main('wave')` / `k.main('jump', { ulang: false })` | animasi berulang / sekali |
+| `k.ekspresi('marah', { halus: 0 })` | ganti wajah |
+| `k.posisi(x, z)` / `k.hadap(x, z)` | pindah / menghadap |
+| `await k.jalanKe(x, z, { lari, animasi, kecepatan })` | berjalan atau berlari |
+| `k.tulang.Head`, `k.tulang.Chest` | tempel benda ke badan |
 
-Pakaian hanya untuk Poponuis. Nomornya bisa dilihat di
-`karakter/poponuis/15_style_set_bernomor.png`.
+Animasi: `idle walk run sneak jump wave look talk point grab carry happy clap laugh sad shy surprised angry sit sleep`
 
-### Animasi (20)
+Ekspresi: `netral senang tertawa kaget marah sedih takut licik`
 
-`idle` `walk` `run` `sneak` `jump` `wave` `look` `talk` `point` `grab` `carry` `happy`
-`clap` `laugh` `sad` `shy` `surprised` `angry` `sit` `sleep`
+### Pakaian (hanya poponuis)
 
-### Ekspresi wajah
+| Perintah | Pilihan |
+|---|---|
+| `await k.pakai(n)` | setelan 1–15 (lihat `karakter/poponuis/15_style_set_bernomor.png`), 0 = polos |
+| `await k.baju(n)` | 1 kaos, 2 oversize, 3 lengan panjang, 4 kemeja, 5 hoodie, 6 jaket denim |
+| `await k.celana(n, { warna })` | 1 jeans, 2 baggy, 3 cargo, 4 pendek, 5 jogger, 0 = bawaan |
+| `await k.sepatu(n, { warna })` | 1 sneakers, 2 kanvas, 3 boots, 4 sandal jepit, 5 pantofel, 0 = bawaan |
+| `await k.sablon(url)` / `await k.motif(url)` | sablon dan motif, lihat [CARA_BAJU.md](CARA_BAJU.md) |
 
-`netral` `senang` `tertawa` `kaget` `marah` `sedih` `takut` `licik`
+Di dalam adegan, alamat gambar ditulis dari akar repo, misalnya `'/karakter/poponuis/sablon/marjinal.png'`.
 
-Animasi dan ekspresi bisa dipakai bersamaan.
-
-### Panggung
+## Panggung
 
 ```js
-await panggung.tunggu(2);                                                  // jeda
-await panggung.kamera({ posisi: [0, 2, 8], lihat: [0, 1.6, 0], detik: 2 }); // gerakkan kamera
-await panggung.teks('BONK!', 1);                                           // tulisan di layar
-panggung.suara('musikKejar', 2);                                           // suara, 2 detik
+await panggung.tunggu(1);
+await panggung.kamera({ posisi: [0, 2, 8], lihat: [0, 1.3, 0], detik: 2 });  // detik 0 = potong
+await panggung.teks('BONK!', 1);
+panggung.suara('musikKejar', 2);
+panggung.tiap((dt) => { /* dijalankan tiap frame */ });
+panggung.scene                                                               // THREE.Scene
 ```
 
-### Suara
+Benda yang harus tetap tajam (tidak ikut buram): `benda.userData.tajam = true`.
 
-| Nama | Bunyi |
+## Efek kartun (`Src/efek.js`)
+
+| Efek | Hasil |
 |---|---|
-| `tik` | ketukan kecil |
-| `ding` | berhasil |
-| `boing` | pegas |
-| `kaget` | terkejut |
-| `syut` | melesat |
-| `gubrak` | tabrakan |
-| `bintang` | pusing |
-| `cicit` | suara tikus |
-| `gagal` | terompet sedih |
-| `musikNgendap` | musik mengendap |
-| `musikKejar` | musik kejar-kejaran |
+| `gepeng(panggung, k)` / `melar(panggung, k)` | gepeng / melar lalu membal |
+| `terpental(panggung, k, [x, z], { tinggi, detik, putar })` | melayang ke titik lain |
+| `pantul(panggung, benda, [x, y, z], { tinggi, kali })` | benda memantul |
+| `getar(panggung, { kuat })` | layar bergetar |
+| `debu(panggung, [x, y, z])` | kepulan debu |
+| `pusing(panggung, k, { detik })` | bintang di kepala |
+| `animasikan(panggung, detik, (u) => {})` | buat efek sendiri, u dari 0 ke 1 |
 
-## Ukuran karakter
+## Suara (`panggung.suara(nama, durasi)`)
 
-Ubah `UKURAN` di `Src/karakter.js`, atau untuk satu karakter saja:
-`panggung.buatKarakter('tikus', { ukuran: 0.4 })`.
+| Kelompok | Nama |
+|---|---|
+| Aksi | `tik pop syut siulJatuh boing gedebuk plak gubrak pecah langkah` |
+| Perasaan | `ding kaget bintang gagal hmm` |
+| Hewan | `cicit meong` |
+| Musik | `musikSantai musikNgendap musikKejar` (beri durasi) |
 
-## Menambah karakter baru
+Semua suara dibuat dengan kode. Musik otomatis mengecil saat ada efek. Untuk memakai rekaman asli,
+isi `render/unduhan.json` (hanya sumber **CC0**, tautan langsung ke file), contoh
+`{ "meong": "https://contoh.org/meong.ogg" }`. Kalau unduhan gagal, suara kode yang dipakai.
 
-1. Buat `karakter/nama_baru/badan.glb` (nama tulang dan animasinya harus sama).
-2. Tambahkan ukurannya di `UKURAN`.
-3. Panggil dengan `panggung.buatKarakter('nama_baru')`.
+## Render di GitHub
 
-## Gaya visual (rencana)
+**Cara memulai** (pilih satu):
 
-Gabungan Pixar dan The Bad Guys: warna berani, bayangan lembut bertingkat, latar agak buram,
-karakter tanpa garis tepi. **Belum dipasang di kode**, jadi film saat ini masih tampilan dasar.
+- Ubah dan simpan `film/<nama>/film.json`, render jalan sendiri.
+- Buka tab **Actions** → **Render film** → **Run workflow** → tulis nama folder film.
+
+**Urutannya:** adegan 1 → adegan 2 → ... (satu per satu) → digabung jadi satu film.
+Kalau satu adegan gagal, adegan berikutnya tidak dijalankan.
+
+**Mengambil hasil:** buka hasil run di tab Actions, unduh di bagian **Artifacts**:
+`film-<nama>` (film utuh) atau `adegan-001`, `adegan-002` (per adegan). Bentuknya zip,
+disimpan GitHub selama 90 hari (bawaan).
+
+**Perkiraan waktu** di 1920x1080: sekitar 15 detik kerja untuk 1 detik film
+(film 1 menit ± 15 menit, film 10 menit ± 2,5 jam). Satu adegan tidak boleh lebih dari 6 jam kerja.
+
+## Render di komputer (opsional)
+
+```sh
+npm install --prefix render && (cd render && npx playwright install chromium)
+UKURAN=640x360 node render/render.mjs contoh adegan1.js hasil/001.mp4    # perlu ffmpeg
+```
+
+## Menambah karakter, latar, atau pakaian
+
+- Karakter: `karakter/<nama>/badan.glb` (nama tulang dan animasi sama), lalu tambahkan di `UKURAN` pada `Src/karakter.js`.
+- Latar: buat fungsi baru di `Src/latar.js`, seperti `ruangTamu`.
+
+## Belum ada
+
+- Latar selain ruang tamu.
+- Cerita panjang (baru ada contoh 2 adegan).
+- Rekaman suara asli (`render/unduhan.json` masih kosong).
