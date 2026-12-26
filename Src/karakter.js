@@ -1,5 +1,6 @@
 // Pemanggil karakter untuk film berbasis kode (three.js 0.170.0)
 import * as THREE from 'three';
+import { Gaya, pasangCahaya } from './gaya.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bunyi } from './suara.js';
 
@@ -324,12 +325,12 @@ class Karakter {
 }
 
 export class Panggung {
-  constructor({ wadah = document.body, latar = 0xf3e9ef } = {}) {
+  constructor({ wadah = document.body, latar = 0xf3e9ef, blur = 1 } = {}) {
     this.wadah = wadah;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.gaya = new Gaya(this.renderer, { blur });
     wadah.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -338,13 +339,7 @@ export class Panggung {
     this.kameraObj.position.set(0, 2.2, 10);
     this.lihat = new THREE.Vector3(0, 1.6, 0);
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xffd0e0, 1.5));
-    const matahari = new THREE.DirectionalLight(0xffffff, 1.7);
-    matahari.position.set(-3, 7, 5); matahari.castShadow = true;
-    matahari.shadow.mapSize.set(2048, 2048);
-    Object.assign(matahari.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 });
-    matahari.shadow.normalBias = 0.02;
-    this.scene.add(matahari);
+    pasangCahaya(this.scene);
     const lantai = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.16 }));
     lantai.rotation.x = -Math.PI / 2; lantai.receiveShadow = true;
     this.scene.add(lantai);
@@ -388,7 +383,7 @@ export class Panggung {
     for (const f of this.pembaru) f(dt);
     this.tugas = this.tugas.filter((tugas) => !tugas(dt));
     this.kameraObj.lookAt(this.lihat);
-    this.renderer.render(this.scene, this.kameraObj);
+    this.gaya.render(this.scene, this.kameraObj, new Set(this.karakter.map((k) => k.objek)));
   }
 
   // Panggil karakter berdasarkan nama folder di /karakter
