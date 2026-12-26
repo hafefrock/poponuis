@@ -146,7 +146,7 @@ class Karakter {
   baju(nomor) { return this.pasang('baju', nomor); }
 
   // Ganti celana saja: 1 sampai 5 (folder celana/). 0 = kembali ke celana bawaan baju.
-  // 1 jeans, 2 chino, 3 cargo, 4 celana pendek, 5 jogger.
+  // 1 jeans, 2 baggy, 3 cargo, 4 celana pendek, 5 jogger.
   async celana(nomor, { warna } = {}) {
     const meshes = [];
     if (nomor !== 0) {

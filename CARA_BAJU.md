@@ -41,7 +41,7 @@ await nuis.motif('karakter/poponuis/motif/garis_biru.png', { ukuran: 0.15 });  /
 | Nomor | Celana |
 |---|---|
 | 1 | Jeans |
-| 2 | Chino |
+| 2 | Baggy |
 | 3 | Cargo |
 | 4 | Celana pendek |
 | 5 | Jogger |
@@ -49,7 +49,7 @@ await nuis.motif('karakter/poponuis/motif/garis_biru.png', { ukuran: 0.15 });  /
 ```js
 await nuis.baju(1);
 await nuis.celana(4);                        // ganti celananya saja
-await nuis.celana(2, { warna: '#222222' });  // warna sendiri
+await nuis.celana(2, { warna: '#222222' });  // warna sendiri (baggy)
 await nuis.celana(0);                        // kembali ke celana bawaan baju
 ```
 
