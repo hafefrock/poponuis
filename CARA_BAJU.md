@@ -54,3 +54,21 @@ await nuis.celana(0);                        // kembali ke celana bawaan baju
 ```
 
 Celana yang dipilih tetap terpakai walaupun baju atau setelan diganti.
+
+## Sepatu (terpisah dari baju)
+
+| Nomor | Sepatu |
+|---|---|
+| 1 | Sneakers |
+| 2 | Kanvas tinggi |
+| 3 | Boots |
+| 4 | Sandal jepit |
+| 5 | Pantofel |
+
+```js
+await nuis.sepatu(3);                        // ganti sepatunya saja
+await nuis.sepatu(1, { warna: '#222222' });  // warna sendiri
+await nuis.sepatu(0);                        // kembali ke sepatu bawaan baju
+```
+
+Simpan file di `karakter/poponuis/sepatu/`.

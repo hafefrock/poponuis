@@ -89,6 +89,7 @@ class Karakter {
     this.dipakai = [];
     this.nomorPakaian = 0;
     this.celanaDipakai = [];
+    this.sepatuDipakai = [];
     this.gerak = null;
   }
 
@@ -198,9 +199,33 @@ class Karakter {
     return this;
   }
 
+  // Ganti sepatu saja: 1 sampai 5 (folder sepatu/). 0 = kembali ke sepatu bawaan baju.
+  // 1 sneakers, 2 kanvas tinggi, 3 boots, 4 sandal jepit, 5 pantofel.
+  async sepatu(nomor, { warna } = {}) {
+    const meshes = [];
+    if (nomor !== 0) {
+      const no = String(nomor).padStart(2, '0');
+      const gltf = await loader.loadAsync(`${folder(this.nama)}/sepatu/sepatu_${no}.glb`);
+      gltf.scene.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+    }
+    this.buang(this.sepatuDipakai);
+    const kulit = this.badan.getObjectByName('Leg_L_Mesh');
+    for (const m of meshes) {
+      if (warna && m.material.name === 'Sepatu') m.material.color.set(warna);
+      // kaki pada sandal disamakan dengan warna kulit badan
+      if (m.material.name === 'Kulit' && kulit) m.material.color.copy([kulit.material].flat()[0].color);
+      this.ikatKeBadan(m); this.sepatuDipakai.push(m);
+    }
+    this.aturCelana();
+    return this;
+  }
+
   // Sembunyikan celana bawaan baju kalau sedang memakai celana terpisah.
   aturCelana() {
-    for (const o of this.dipakai) if (o.userData.celanaBawaan) o.visible = !this.celanaDipakai.length;
+    for (const o of this.dipakai) {
+      if (o.userData.celanaBawaan) o.visible = !this.celanaDipakai.length;
+      if (o.userData.sepatuBawaan) o.visible = !this.sepatuDipakai.length;
+    }
     this.rapikanPinggul(this.celanaDipakai.length > 0 || this.dipakai.some((o) => o.userData.celanaBawaan));
   }
 
@@ -248,7 +273,7 @@ class Karakter {
     this.lepas();
     const baju = [], aksesoriKepala = [];
     gltf.scene.traverse((o) => {
-      if (o.isSkinnedMesh) { o.userData.celanaBawaan = /_pants$/.test(o.parent.name); baju.push(o); }
+      if (o.isSkinnedMesh) { o.userData.celanaBawaan = /_pants$/.test(o.parent.name); o.userData.sepatuBawaan = /_shoes$/.test(o.parent.name); baju.push(o); }
       if (/^Set\d+_head$/.test(o.name)) aksesoriKepala.push(o);
     });
     rapikanCelana(baju.filter((m) => m.userData.celanaBawaan));
