@@ -73,11 +73,49 @@ class Karakter {
     }
   }
 
-  // Ganti pakaian: 1 sampai 15. 0 = polos.
-  async pakai(nomor) {
+  // Pasang sablon di bagian depan baju dasar 1, 2, 3, 5. Gambar mengikuti
+  // template 2048 x 2048; bagian transparan memakai warna kain.
+  async sablon(url, { warna = '#ffffff' } = {}) {
+    const gambar = url && await new THREE.ImageLoader().loadAsync(url);
+    const kanvas = document.createElement('canvas'); kanvas.width = kanvas.height = 2048;
+    const g = kanvas.getContext('2d');
+    g.fillStyle = warna; g.fillRect(0, 0, 2048, 2048);
+    if (gambar) g.drawImage(gambar, 0, 0, 2048, 2048);
+    g.fillStyle = warna; g.fillRect(0, 0, 24, 24);   // pojok dipakai belakang dan lengan
+    const tekstur = new THREE.CanvasTexture(kanvas);
+    tekstur.flipY = false; tekstur.colorSpace = THREE.SRGBColorSpace; tekstur.anisotropy = 8;
+    for (const o of this.dipakai) o.traverse((m) => {
+      if (m.material?.name === 'Sablon') { m.material.map = tekstur; m.material.color.set(0xffffff); m.material.needsUpdate = true; }
+      if (/^(Tudung|Kerah)$/.test(m.material?.name)) m.material.color.set(warna);
+    });
+    return this;
+  }
+
+  // Pasang motif berulang ke kemeja (baju 4) atau jaket denim (baju 6).
+  // ukuran = lebar satu potongan motif pada baju; warna = pewarna kain.
+  async motif(url, { ukuran = 0.25, warna = '#ffffff' } = {}) {
+    const tekstur = url ? await new THREE.TextureLoader().loadAsync(url) : null;
+    if (tekstur) {
+      tekstur.flipY = false; tekstur.colorSpace = THREE.SRGBColorSpace; tekstur.anisotropy = 8;
+      tekstur.wrapS = tekstur.wrapT = THREE.RepeatWrapping; tekstur.repeat.set(1 / ukuran, 1 / ukuran);
+    }
+    for (const o of this.dipakai) o.traverse((m) => {
+      if (m.material?.name === 'Motif') { m.material.map = tekstur; m.material.color.set(warna); m.material.needsUpdate = true; }
+    });
+    return this;
+  }
+
+  // Ganti setelan: 1 sampai 15 (folder pakaian/). 0 = polos.
+  pakai(nomor) { return this.pasang('pakaian', nomor); }
+
+  // Ganti baju dasar: 1 sampai 6 (folder baju/). 0 = polos.
+  // 1 kaos, 2 oversize, 3 lengan panjang, 4 kemeja, 5 hoodie, 6 jaket denim.
+  baju(nomor) { return this.pasang('baju', nomor); }
+
+  async pasang(jenis, nomor) {
     if (nomor === 0) { this.lepas(); return this; }
     const no = String(nomor).padStart(2, '0');
-    const gltf = await loader.loadAsync(`${folder(this.nama)}/pakaian/pakaian_${no}.glb`);
+    const gltf = await loader.loadAsync(`${folder(this.nama)}/${jenis}/${jenis}_${no}.glb`);
     this.lepas();
     const baju = [], aksesoriKepala = [];
     gltf.scene.traverse((o) => {
