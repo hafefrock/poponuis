@@ -33,6 +33,41 @@ function batasGambar(gambar) {
   return x1 < 0 ? { x: 0, y: 0, l, t } : { x: x0, y: y0, l: x1 - x0 + 1, t: y1 - y0 + 1 };
 }
 
+// Bentuk ulang pinggul celana bawaan baju dan setelan supaya bagian depannya rata.
+function rapikanCelana(meshes) {
+  // [tinggi, lebar, tebal depan, tebal belakang, porsi kelonggaran]
+  const baru = [[1.362, 0.06, 0.05, 0.08, 0], [1.40, 0.17, 0.105, 0.17, 0.3], [1.47, 0.284, 0.172, 0.255, 0.9], [1.55, 0.292, 0.196, 0.272, 1], [1.64, 0.276, 0.212, 0.255, 0.6], [1.732, 0.242, 0.206, 0.208, 0]];
+  const lama = [[1.362, 0.001], [1.372, 0.130], [1.410, 0.232], [1.475, 0.278], [1.550, 0.290], [1.655, 0.272], [1.732, 0.240]];
+  const nilai = (y, k) => {
+    let j = 1; while (j < baru.length - 1 && y > baru[j][0]) j++;
+    const a = baru[j - 1], b = baru[j];
+    return THREE.MathUtils.lerp(a[k], b[k], THREE.MathUtils.clamp((y - a[0]) / (b[0] - a[0]), 0, 1));
+  };
+  // kelonggaran celana dilihat dari lebar pangkal kaki
+  let longgar = 0;
+  for (const m of meshes) if (/_Leg_/.test(m.name)) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 1.45) longgar = Math.max(longgar, Math.abs(p.getX(i)) - 0.278);
+  }
+  longgar = Math.min(longgar, 0.07);
+  for (const m of meshes) {
+    const p = m.geometry.attributes.position;
+    const pinggul = /_Pelvis_Mesh/.test(m.name), kaki = /_Leg_/.test(m.name), saku = /_Pocket_/.test(m.name);
+    if (!pinggul && !kaki && !saku) continue;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (saku) { if (z > 0) p.setZ(i, z + 0.025); continue; }
+      if (kaki) { if (y > 1.40 && z > 0.148) p.setZ(i, 0.148); continue; }
+      const r = lama.reduce((a, b) => Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a)[1];
+      const sin = THREE.MathUtils.clamp(x / r, -1, 1), cos = Math.sign(z) * Math.sqrt(1 - sin * sin);
+      const porsi = longgar * nilai(y, 4);
+      p.setXYZ(i, sin * (nilai(y, 1) + porsi), y, cos * (nilai(y, cos >= 0 ? 2 : 3) + porsi * 0.5));
+    }
+    p.needsUpdate = true;
+    if (pinggul) m.geometry.computeVertexNormals();
+  }
+}
+
 class Karakter {
   constructor(nama, gltf) {
     this.nama = nama;
@@ -166,7 +201,7 @@ class Karakter {
   // Sembunyikan celana bawaan baju kalau sedang memakai celana terpisah.
   aturCelana() {
     for (const o of this.dipakai) if (o.userData.celanaBawaan) o.visible = !this.celanaDipakai.length;
-    this.rapikanPinggul(this.celanaDipakai.length > 0);
+    this.rapikanPinggul(this.celanaDipakai.length > 0 || this.dipakai.some((o) => o.userData.celanaBawaan));
   }
 
   // Ratakan bagian depan pinggul badan supaya tidak menonjol menembus celana.
@@ -216,6 +251,7 @@ class Karakter {
       if (o.isSkinnedMesh) { o.userData.celanaBawaan = /_pants$/.test(o.parent.name); baju.push(o); }
       if (/^Set\d+_head$/.test(o.name)) aksesoriKepala.push(o);
     });
+    rapikanCelana(baju.filter((m) => m.userData.celanaBawaan));
     for (const m of baju) { this.ikatKeBadan(m); this.dipakai.push(m); }
     for (const a of aksesoriKepala) { this.tulang.Head.add(a); this.dipakai.push(a); }
     this.nomorPakaian = nomor;
@@ -229,6 +265,7 @@ class Karakter {
       o.traverse((c) => { if (c.isMesh) { c.geometry.dispose(); c.material.dispose(); } });
     }
     this.dipakai = []; this.nomorPakaian = 0;
+    this.aturCelana();
   }
 
   posisi(x, z) { this.objek.position.set(x, 0, z); return this; }
