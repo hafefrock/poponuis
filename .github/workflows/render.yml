@@ -1,15 +1,15 @@
-name: Render film
+name: Film Godot
 
 on:
   workflow_dispatch:
     inputs:
       film:
-        description: Nama folder film di film/
-        default: contoh
+        description: Nama folder film di godot/film/
+        default: kejar
         required: true
   push:
     branches: [main]
-    paths: ['film/*/film.json']   # mengubah film.json otomatis merender film itu
+    paths: ['godot/**', '.github/workflows/godot.yml']
 
 permissions:
   contents: read
@@ -28,10 +28,10 @@ jobs:
           FILM_INPUT: ${{ inputs.film }}
         run: |
           film="$FILM_INPUT"
-          if [ -z "$film" ]; then film=$(git diff --name-only HEAD~1 HEAD -- 'film/*/film.json' | head -1 | cut -d/ -f2); fi
-          [ -n "$film" ] || film=contoh
+          if [ -z "$film" ]; then film=$(git diff --name-only HEAD~1 HEAD -- 'godot/film/' | head -1 | cut -d/ -f3); fi
+          [ -n "$film" ] || film=kejar
           echo "film=$film" >> "$GITHUB_OUTPUT"
-          echo "adegan=$(jq -c '[.adegan | to_entries[] | {nomor: (.key + 1 | tostring | if length < 3 then ("00" + .)[-3:] else . end), file: .value}]' "film/$film/film.json")" >> "$GITHUB_OUTPUT"
+          echo "adegan=$(jq -c '[.adegan | to_entries[] | {nomor: (.key + 1 | tostring | if length < 3 then ("00" + .)[-3:] else . end), file: .value}]' "godot/film/$film/film.json")" >> "$GITHUB_OUTPUT"
 
   adegan:
     needs: siapkan
@@ -39,8 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
-      max-parallel: 1        # satu per satu, berurutan
-      fail-fast: true        # kalau satu adegan gagal, yang berikutnya berhenti
+      max-parallel: 1
+      fail-fast: true
       matrix:
         include: ${{ fromJSON(needs.siapkan.outputs.adegan) }}
     steps:
@@ -49,15 +49,21 @@ jobs:
         with: { node-version: 22 }
       - name: Pasang alat
         run: |
-          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-vulkan-drivers ffmpeg
           npm install --prefix render
           cd render && npx playwright install --with-deps chromium
+      - name: Unduh Godot
+        run: |
+          curl -sSfLo /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
       - name: Render
         env:
+          GODOT: /tmp/godot/Godot_v4.8-stable_linux.x86_64
           FILM: ${{ needs.siapkan.outputs.film }}
           FILE: ${{ matrix.file }}
           NOMOR: ${{ matrix.nomor }}
-        run: node render/render.mjs "$FILM" "$FILE" "hasil/$NOMOR.mp4"
+        run: node godot/render.mjs "$FILM" "$FILE" "hasil/$NOMOR.mp4"
       - uses: actions/upload-artifact@v4
         with:
           name: adegan-${{ matrix.nomor }}
