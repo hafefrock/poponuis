@@ -1,0 +1,6 @@
+{
+  "judul": "Tes rumah",
+  "ukuran": [1280, 720],
+  "fps": 24,
+  "adegan": ["banding.js", "kejar.js"]
+}

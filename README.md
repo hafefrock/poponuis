@@ -95,6 +95,29 @@ Aturan penting:
 
 Posisi: `x` kiri (-) / kanan (+), `y` tinggi, `z` belakang (-) / depan (+). Dinding ruang tamu di `z = -2.5`.
 
+## Rumah Poponuis (set film)
+
+Empat tempat dengan bentuk kartun melengkung, tiap tempat satu file di `Src/rumah/`:
+`ruangTamu.js`, `dapur.js` (4 dinding), `kamar.js` (segi delapan, malam), `halaman.js`
+(rumah besar di tengah, halaman depan dan belakang). `alat.js` berisi alat bersama,
+`sinema.js` berisi cahaya tiap tempat dan kamera film. Folder lama `Src/latar/` masih ada
+untuk latar sederhana.
+
+Di dalam adegan:
+
+```js
+import { siapkanSinema } from '../../Src/rumah/sinema.js';
+const set = siapkanSinema(panggung, 'dapur', { lapisan: 8 });   // 'tamu', 'dapur', 'kamar', 'halaman'
+const kucing = await panggung.buatKarakter('kucing', { x: 0, z: 2 });
+set.kartun(kucing);                                             // wajib untuk tiap karakter
+panggung.kamera({ posisi: [0, 3, 9], lihat: [0, 2, 0] });
+```
+
+- Kamera harus berada di dalam ruangan (ruang tamu: z di bawah 10), kalau tidak yang terlihat hanya dinding.
+- `lapisan` = berapa kali tiap gambar ditumpuk. 8 untuk video; 48 lebih lembut tapi jauh lebih lama.
+- Halaman dan ruangan dalam adalah set terpisah; pindah tempat dengan potong gambar di pintu.
+- Film contoh: `film/tes-rumah/` (perbandingan 8 dan 48 lapisan, lalu kejar-kejaran 5 detik).
+
 ## Latar
 
 ```js
