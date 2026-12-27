@@ -42,7 +42,8 @@ Poponuis bukan manusia: jangan diubah jadi manusia biasa (kulitnya tetap pink, b
     Src/karakter.js                karakter, pakaian, animasi, ekspresi, kamera (class Panggung)
     Src/efek.js                    efek kartun
     Src/suara.js                   musik dan efek suara
-    Src/latar.js                   tempat dan benda (ruang tamu, keju, bintang)
+    Src/latar/                     tempat, satu file per tempat (ruangTamu, dapur, kamar)
+    Src/latar.js                   pintu masuk latar, juga keju dan bintang
     Src/gaya.js                    tampilan: toon lembut, cahaya hangat, latar buram
     karakter/                      model 3D (.glb) dan gambar sablon/motif
     render/                        mesin render (dipakai GitHub Actions)
@@ -94,6 +95,23 @@ Aturan penting:
 
 Posisi: `x` kiri (-) / kanan (+), `y` tinggi, `z` belakang (-) / depan (+). Dinding ruang tamu di `z = -2.5`.
 
+## Latar
+
+```js
+import { ruangTamu, dapur, kamar, keju } from '../../Src/latar.js';
+const r = dapur(panggung.scene, { waktu: 'sore', lubangX: 3.2 });
+```
+
+| Latar | Isi | Data tambahan |
+|---|---|---|
+| `ruangTamu` | sofa, rak buku, jendela, lampu, karpet | |
+| `dapur` | lemari, kompor, kulkas, rak piring, panci gantung | `r.userData.piring` (4 piring, bisa dijatuhkan dengan `pantul`) |
+| `kamar` | kasur, meja lampu, lemari, jam (bawaan: malam) | `r.userData.kasur` = posisi permukaan kasur |
+
+`waktu`: `siang`, `sore`, `malam`. Panggil latar **satu kali** di awal adegan. Semua punya lubang tikus di `lubangX`.
+Perabot menempel dinding belakang (z antara -2.5 dan -1.2), jadi karakter bergerak di `z >= -0.8`.
+Latar baru: buat file di `Src/latar/`, pakai alat di `umum.js`, lalu ekspor dari `Src/latar.js`.
+
 ## Perintah karakter
 
 `await panggung.buatKarakter(nama, { pakaian, x, z, animasi, ukuran })`, nama: `poponuis`, `kucing`, `tikus`.
@@ -134,6 +152,7 @@ panggung.scene                                                               // 
 ```
 
 Benda yang harus tetap tajam (tidak ikut buram): `benda.userData.tajam = true`.
+Benda tajam harus memakai bahan (material) sendiri, jangan berbagi dengan benda latar.
 
 ## Efek kartun (`Src/efek.js`)
 
@@ -187,10 +206,10 @@ UKURAN=640x360 node render/render.mjs contoh adegan1.js hasil/001.mp4    # perlu
 ## Menambah karakter, latar, atau pakaian
 
 - Karakter: `karakter/<nama>/badan.glb` (nama tulang dan animasi sama), lalu tambahkan di `UKURAN` pada `Src/karakter.js`.
-- Latar: buat fungsi baru di `Src/latar.js`, seperti `ruangTamu`.
+- Latar: lihat bagian **Latar**.
 
 ## Belum ada
 
-- Latar selain ruang tamu.
+- Latar luar rumah (halaman, jalan).
 - Cerita panjang (baru ada contoh 2 adegan).
 - Rekaman suara asli (`render/unduhan.json` masih kosong).

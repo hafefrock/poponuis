@@ -18,7 +18,8 @@ function keToon(m) {
 }
 
 export function pasangCahaya(scene) {
-  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x8a5a40, 1.75));
+  const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x8a5a40, 1.75);
+  scene.add(hemi);
   const utama = new THREE.DirectionalLight(0xffdcae, 2.4);
   utama.position.set(3.5, 5.5, 4.5); utama.castShadow = true;
   utama.shadow.mapSize.set(2048, 2048);
@@ -27,6 +28,7 @@ export function pasangCahaya(scene) {
   const tepi = new THREE.DirectionalLight(0x9fc4ff, 0.6);
   tepi.position.set(-5, 3.5, -1.5);
   scene.add(utama, tepi);
+  scene.userData.lampu = { hemi, utama, tepi };   // diatur ulang oleh latar (siang/sore/malam)
 }
 
 const vertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
