@@ -1,0 +1,99 @@
+// Render satu adegan Godot menjadi MP4 (gambar + suara).
+//   node godot/render.mjs <film> <adegan.gd> <hasil.mp4>
+//   contoh: node godot/render.mjs kejar kejar.gd hasil/001.mp4
+// GODOT = lokasi program Godot. MESIN=ringan untuk bayangan biasa (tanpa Vulkan).
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { dirname, join, extname, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PROYEK = dirname(fileURLToPath(import.meta.url));
+const AKAR = join(PROYEK, '..');
+const { chromium } = createRequire(join(AKAR, 'render', 'package.json'))('playwright');
+
+const [film, adegan, hasil] = process.argv.slice(2);
+if (!hasil) throw new Error('Pakai: node godot/render.mjs <film> <adegan.gd> <hasil.mp4>');
+const atur = JSON.parse(await readFile(join(PROYEK, 'film', film, 'film.json'), 'utf8'));
+const fps = atur.fps ?? 24;
+const GODOT = process.env.GODOT ?? 'godot';
+await mkdir(join(PROYEK, 'aset'), { recursive: true });
+await mkdir(dirname(resolve(hasil)), { recursive: true });
+
+const JENIS = { '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const HALAMAN = `<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/render/node_modules/three/build/three.module.js","three/addons/":"/render/node_modules/three/examples/jsm/"}}</script>`;
+const server = createServer(async (req, res) => {
+  const jalur = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (jalur === '/') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(HALAMAN); }
+  try {
+    const isi = await readFile(join(AKAR, normalize(jalur)));
+    res.writeHead(200, { 'content-type': JENIS[extname(jalur)] ?? 'application/octet-stream' }); res.end(isi);
+  } catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const avi = resolve(hasil + '.avi'), wav = resolve(hasil + '.wav'), catatan = resolve(hasil + '.json');
+try {
+  const page = await browser.newPage();
+  const galat = [];
+  page.on('pageerror', (e) => galat.push(String(e)));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+
+  // 1. Ruangan dan karakter dari three.js diubah menjadi GLB
+  const simpan = async (nama, b64) => writeFile(join(PROYEK, 'aset', nama + '.glb'), Buffer.from(b64, 'base64'));
+  for (const ruang of atur.ruangan) {
+    await simpan(ruang, await page.evaluate(async (ruang) => {
+      const THREE = await import('three');
+      const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+      const modul = await import(`/Src/rumah/${ruang}.js`);
+      const scene = new THREE.Scene(); modul[ruang](scene);
+      const buf = await new GLTFExporter().parseAsync(scene, { binary: true });
+      return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([buf])); });
+    }, ruang));
+  }
+  for (const [nama, pakaian] of atur.karakter) {
+    await simpan(`${nama}_${pakaian}`, await page.evaluate(async ([nama, pakaian]) => {
+      const { Panggung } = await import('/Src/karakter.js');
+      const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+      const panggung = new Panggung();
+      panggung.renderer.setAnimationLoop(null);   // jangan dirender: bahan asli harus utuh
+      const k = await panggung.buatKarakter(nama, { pakaian });
+      k.mixer.stopAllAction();
+      const buf = await new GLTFExporter().parseAsync(k.objek, { binary: true, animations: k.klip });
+      panggung.renderer.dispose(); panggung.renderer.forceContextLoss(); panggung.renderer.domElement.remove();
+      return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([buf])); });
+    }, [nama, pakaian]));
+  }
+  if (galat.length) throw new Error(galat.join('\n'));
+
+  // 2. Godot merender gambar dan mencatat kapan suara berbunyi
+  const mesin = process.env.MESIN === 'ringan'
+    ? ['--rendering-driver', 'opengl3']
+    : ['--rendering-method', 'forward_plus', '--rendering-driver', 'vulkan'];
+  const perintah = [GODOT, '--path', PROYEK, ...mesin, '--audio-driver', 'Dummy', '--write-movie', avi, '--fixed-fps', String(fps), '--', film, adegan, catatan];
+  const layar = process.platform === 'linux' && !process.env.DISPLAY ? ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] : [];
+  const [program, ...arg] = [...layar, ...perintah];
+  execFileSync(program, arg, { stdio: 'inherit' });
+
+  // 3. Suara dibuat dengan kode (Src/suara.js) lalu digabung
+  const { lama, suara } = JSON.parse(await readFile(catatan, 'utf8'));
+  const b64 = await page.evaluate(async ([lama, suara]) => {
+    const { campur } = await import('/Src/suara.js');
+    const ctx = new OfflineAudioContext(2, Math.ceil(lama * 48000), 48000);
+    campur(ctx, suara);
+    const buf = await ctx.startRendering(), n = buf.length, data = new DataView(new ArrayBuffer(44 + n * 4));
+    const tulis = (p, s) => [...s].forEach((c, i) => data.setUint8(p + i, c.charCodeAt(0)));
+    tulis(0, 'RIFF'); data.setUint32(4, 36 + n * 4, true); tulis(8, 'WAVEfmt '); data.setUint32(16, 16, true);
+    data.setUint16(20, 1, true); data.setUint16(22, 2, true); data.setUint32(24, 48000, true); data.setUint32(28, 192000, true);
+    data.setUint16(32, 4, true); data.setUint16(34, 16, true); tulis(36, 'data'); data.setUint32(40, n * 4, true);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) data.setInt16(44 + i * 4 + c * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true); }
+    return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([data.buffer])); });
+  }, [lama, suara]);
+  await writeFile(wav, Buffer.from(b64, 'base64'));
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', avi, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', hasil], { stdio: 'inherit' });
+  console.log(`Selesai: ${hasil} (${lama.toFixed(1)} detik)`);
+} finally {
+  await browser.close(); server.close();
+  for (const f of [avi, wav, catatan]) await rm(f, { force: true });
+}

@@ -1,0 +1,7 @@
+{
+  "judul": "Kejar-kejaran (tes)",
+  "fps": 24,
+  "adegan": ["kejar.gd"],
+  "ruangan": ["ruangTamu"],
+  "karakter": [["poponuis", 1], ["tikus", 0], ["kucing", 0]]
+}

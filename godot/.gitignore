@@ -1,4 +1,7 @@
 .godot/
+aset/
 *.glb
 *.avi
 *.mp4
+*.wav
+*.uid

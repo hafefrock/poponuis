@@ -236,3 +236,15 @@ UKURAN=640x360 node render/render.mjs contoh adegan1.js hasil/001.mp4    # perlu
 - Latar luar rumah (halaman, jalan).
 - Cerita panjang (baru ada contoh 2 adegan).
 - Rekaman suara asli (`render/unduhan.json` masih kosong).
+
+## Film dengan Godot (mesin utama)
+
+Mesin film sekarang **Godot 4.8**. three.js tetap dipakai untuk membuat ruangan dan memasang pakaian, lalu hasilnya diubah otomatis menjadi GLB.
+
+- Film ada di `godot/film/<nama>/`: `film.json` (daftar adegan, ruangan, karakter + nomor pakaian) dan satu file `.gd` per adegan. Contoh: `godot/film/kejar/`.
+- Ruangan: `ruangTamu`, `dapur`, `kamar`, `halaman`. Karakter: `poponuis`, `tikus`, `kucing`.
+- Perintah adegan (lihat `godot/utama.gd` dan `godot/karakter.gd`): `tempat`, `karakter`, `kamera`, `tunggu`, `suara`, `main`, `ekspresi`, `hadap`, `posisi`, `jalan_ke`.
+- Render di GitHub: workflow **Film Godot** (`.github/workflows/godot.yml`). Adegan dirender satu per satu lalu digabung.
+- Render di komputer: `GODOT=/lokasi/godot node godot/render.mjs kejar kejar.gd hasil/001.mp4`
+- Belum dipindahkan dari three.js: efek (`Src/efek.js`), sablon/motif, celana dan sepatu terpisah.
+
