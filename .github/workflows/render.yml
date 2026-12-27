@@ -1,86 +1,36 @@
-name: Render film
-
+name: Tes Godot
 on:
   workflow_dispatch:
-    inputs:
-      film:
-        description: Nama folder film di film/
-        default: contoh
-        required: true
   push:
     branches: [main]
-    paths: ['film/*/film.json']   # mengubah film.json otomatis merender film itu
-
-permissions:
-  contents: read
-
+    paths: ['godot/**', '.github/workflows/godot.yml']
 jobs:
-  siapkan:
+  render:
     runs-on: ubuntu-latest
-    outputs:
-      film: ${{ steps.baca.outputs.film }}
-      adegan: ${{ steps.baca.outputs.adegan }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 2 }
-      - id: baca
-        env:
-          FILM_INPUT: ${{ inputs.film }}
-        run: |
-          film="$FILM_INPUT"
-          if [ -z "$film" ]; then film=$(git diff --name-only HEAD~1 HEAD -- 'film/*/film.json' | head -1 | cut -d/ -f2); fi
-          [ -n "$film" ] || film=contoh
-          echo "film=$film" >> "$GITHUB_OUTPUT"
-          echo "adegan=$(jq -c '[.adegan | to_entries[] | {nomor: (.key + 1 | tostring | if length < 3 then ("00" + .)[-3:] else . end), file: .value}]' "film/$film/film.json")" >> "$GITHUB_OUTPUT"
-
-  adegan:
-    needs: siapkan
-    name: Adegan ${{ matrix.nomor }} (${{ matrix.file }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 355
-    strategy:
-      max-parallel: 1        # satu per satu, berurutan
-      fail-fast: true        # kalau satu adegan gagal, yang berikutnya berhenti
-      matrix:
-        include: ${{ fromJSON(needs.siapkan.outputs.adegan) }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Pasang alat
         run: |
-          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
           npm install --prefix render
           cd render && npx playwright install --with-deps chromium
-      - name: Render
-        env:
-          FILM: ${{ needs.siapkan.outputs.film }}
-          FILE: ${{ matrix.file }}
-          NOMOR: ${{ matrix.nomor }}
-        run: node render/render.mjs "$FILM" "$FILE" "hasil/$NOMOR.mp4"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: adegan-${{ matrix.nomor }}
-          path: hasil/${{ matrix.nomor }}.mp4
-
-  gabung:
-    needs: [siapkan, adegan]
-    name: Gabungkan jadi satu film
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: adegan-*
-          path: hasil
-          merge-multiple: true
-      - name: Gabung
-        env:
-          FILM: ${{ needs.siapkan.outputs.film }}
+      - name: Unduh Godot
         run: |
-          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-          for f in $(ls hasil/*.mp4 | sort); do echo "file '$PWD/$f'"; done > daftar.txt
-          ffmpeg -f concat -safe 0 -i daftar.txt -c copy -movflags +faststart "$FILM.mp4"
+          curl -sSLo godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q godot.zip
+      - name: Ekspor ruangan
+        run: |
+          cp godot/ekspor.mjs render/_ekspor.mjs
+          node render/_ekspor.mjs ruangTamu godot/ruangTamu.glb
+      - name: Render
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" ./Godot_v4.4.1-stable_linux.x86_64 --path godot --rendering-driver opengl3 --audio-driver Dummy --write-movie "$PWD/tes.avi" --fixed-fps 24 --quit-after 72
+          ffmpeg -i tes.avi -c:v libx264 -pix_fmt yuv420p -crf 20 tes-godot.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: film-${{ needs.siapkan.outputs.film }}
-          path: ${{ needs.siapkan.outputs.film }}.mp4
+          name: tes-godot
+          path: tes-godot.mp4
