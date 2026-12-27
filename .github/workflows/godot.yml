@@ -15,7 +15,7 @@ jobs:
       - name: Pasang alat
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri ffmpeg
+          sudo apt-get install -y xvfb libgl1-mesa-dri mesa-vulkan-drivers ffmpeg
           npm install --prefix render
           cd render && npx playwright install --with-deps chromium
       - name: Unduh Godot
@@ -28,7 +28,7 @@ jobs:
           node render/_ekspor.mjs ruangTamu godot/ruangTamu.glb
       - name: Render
         run: |
-          xvfb-run -a -s "-screen 0 1280x720x24" ./Godot_v4.8-stable_linux.x86_64 --path godot --rendering-driver opengl3 --audio-driver Dummy --write-movie "$PWD/tes.avi" --fixed-fps 24 --quit-after 72
+          xvfb-run -a -s "-screen 0 1280x720x24" ./Godot_v4.8-stable_linux.x86_64 --path godot --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --write-movie "$PWD/tes.avi" --fixed-fps 24 --quit-after 72
           ffmpeg -i tes.avi -c:v libx264 -pix_fmt yuv420p -crf 20 tes-godot.mp4
       - uses: actions/upload-artifact@v4
         with:
