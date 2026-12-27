@@ -1,6 +1,6 @@
 # Panggung film: memuat ruangan dan karakter, menjalankan satu adegan, mencatat suara.
 #   godot --path godot ... -- <film> <adegan.gd> [suara.json]
-extends Node3D
+extends "res://efek.gd"
 
 const Karakter := preload("res://karakter.gd")
 const Tempat := preload("res://tempat.gd")
@@ -8,6 +8,7 @@ const BATAS := 600.0   # pengaman: satu adegan paling lama 10 menit
 
 var kamera_obj := Camera3D.new()
 var lihat := Vector3(0, 1.6, 0)
+var _posisi := Vector3(0, 2.2, 10)   # posisi kamera tanpa getaran
 var waktu := 0.0
 var halus := false          # true kalau renderer Forward+ (bayangan lembut)
 var daftar_karakter: Array = []
@@ -16,14 +17,11 @@ var _tunggu: Array = []     # [sisa detik, sinyal]
 var _kamera = null          # gerak kamera yang sedang berjalan
 var _file_suara := ""
 
-class Jeda:
-	signal selesai
-
 func _ready() -> void:
 	halus = RenderingServer.get_rendering_device() != null
 	kamera_obj.fov = 40
 	add_child(kamera_obj)
-	kamera_obj.position = Vector3(0, 2.2, 10)
+	kamera_obj.position = _posisi
 	var arg := OS.get_cmdline_user_args()
 	var film := arg[0] if arg.size() > 0 else "kejar"
 	var berkas := arg[1] if arg.size() > 1 else "kejar.gd"
@@ -136,11 +134,12 @@ func tunggu(detik: float) -> Signal:
 func kamera(posisi: Vector3, titik: Vector3, detik := 0.0) -> void:
 	if detik <= 0.0:
 		_kamera = null
+		_posisi = posisi
 		kamera_obj.position = posisi
 		lihat = titik
 		kamera_obj.look_at(lihat)
 	else:
-		_kamera = {"p0": kamera_obj.position, "l0": lihat, "p1": posisi, "l1": titik, "t": 0.0, "d": detik}
+		_kamera = {"p0": _posisi, "l0": lihat, "p1": posisi, "l1": titik, "t": 0.0, "d": detik}
 
 func _process(delta: float) -> void:
 	waktu += delta
@@ -153,11 +152,14 @@ func _process(delta: float) -> void:
 	if _kamera != null:
 		_kamera.t += delta
 		var h := smoothstep(0.0, 1.0, _kamera.t / _kamera.d)
-		kamera_obj.position = _kamera.p0.lerp(_kamera.p1, h)
+		_posisi = _kamera.p0.lerp(_kamera.p1, h)
 		lihat = _kamera.l0.lerp(_kamera.l1, h)
 		if _kamera.t >= _kamera.d:
 			_kamera = null
+	_jalankan_efek(delta)
+	kamera_obj.position = _posisi
 	kamera_obj.look_at(lihat)
+	kamera_obj.position += guncang
 	for item in _tunggu.duplicate():
 		item[0] -= delta
 		if item[0] <= 0.0:

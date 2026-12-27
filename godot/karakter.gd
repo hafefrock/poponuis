@@ -6,6 +6,7 @@ const SEKALI := ["jump", "surprised"]   # animasi yang tidak diulang
 
 var objek: Node3D
 var anim: AnimationPlayer
+var ukuran_dasar := Vector3.ONE
 var wajah: Array = []
 var _ekspresi := "netral"
 var _laju := 0.15
@@ -16,6 +17,7 @@ signal sampai
 
 func _init(node: Node3D) -> void:
 	objek = node
+	ukuran_dasar = node.scale
 	anim = node.find_children("*", "AnimationPlayer", true, false)[0]
 	for m in node.find_children("*", "MeshInstance3D", true, false):
 		if m.find_blend_shape_by_name("kaget") >= 0:
@@ -49,6 +51,11 @@ func jalan_ke(x: float, z: float, animasi := "walk", kecepatan := 1.6) -> RefCou
 	_tuju = Vector3(x, 0, z)
 	_kecepatan = kecepatan
 	return self
+
+func berhenti() -> void:
+	if _tuju != null:
+		_tuju = null
+		sampai.emit()
 
 func perbarui(delta: float) -> void:
 	var langkah := 1.0 if _laju <= 0.0 else delta / _laju
