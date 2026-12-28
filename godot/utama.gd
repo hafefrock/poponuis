@@ -15,6 +15,7 @@ var daftar_karakter: Array = []
 var daftar_suara: Array = []
 var _tunggu: Array = []     # [sisa detik, sinyal]
 var _kamera = null          # gerak kamera yang sedang berjalan
+var _ikut = null            # kamera sedang mengikuti karakter
 var _file_suara := ""
 
 func _ready() -> void:
@@ -136,6 +137,7 @@ func karakter(nama: String, x := 0.0, z := 0.0, pakaian := 0) -> RefCounted:
 				m.set_surface_override_material(i, kartun)
 	var k := Karakter.new(node)
 	k.posisi(x, z)
+	k.mengepul.connect(func(di): debu(di + Vector3(0, 0, 0.15), 0.13, 7, 0.5))
 	k.main("idle")
 	daftar_karakter.append(k)
 	return k
@@ -183,6 +185,7 @@ func tunggu(detik: float) -> Signal:
 
 # Pindahkan kamera. detik = 0 berarti potong langsung.
 func kamera(posisi: Vector3, titik: Vector3, detik := 0.0) -> void:
+	_ikut = null
 	if detik <= 0.0:
 		_kamera = null
 		_posisi = posisi
@@ -191,6 +194,36 @@ func kamera(posisi: Vector3, titik: Vector3, detik := 0.0) -> void:
 		kamera_obj.look_at(lihat)
 	else:
 		_kamera = {"p0": _posisi, "l0": lihat, "p1": posisi, "l1": titik, "t": 0.0, "d": detik}
+
+# Potong ke bidikan dekat wajah. jarak = sejauh apa, samping = geser sudut pandang.
+func dekat(k, jarak := 3.0, samping := 0.5) -> void:
+	var tinggi: float = 1.0
+	for t in k.objek.find_children("*", "Skeleton3D", true, false):
+		var i: int = t.find_bone("Head")
+		if i >= 0:
+			tinggi = (t.global_transform * t.get_bone_global_pose(i).origin).y + 0.25 * k.objek.scale.y
+			break
+	var muka := Vector3(sin(k._arah), 0, cos(k._arah))
+	var sisi := Vector3(muka.z, 0, -muka.x)
+	var titik: Vector3 = Vector3(k.objek.position.x, tinggi, k.objek.position.z)
+	var dari: Vector3 = titik + muka * jarak + sisi * samping + Vector3(0, 0.15, 0)
+	dari.z = minf(dari.z, 9.6)
+	kamera(dari, titik)
+	kamera(dari.lerp(titik, 0.1), titik, 2.5)     # maju pelan supaya hidup
+
+# Kamera mengikuti satu atau beberapa karakter, sampai p.kamera dipanggil lagi.
+func ikuti(karakter: Array, jarak := 7.5, tinggi := 2.6) -> void:
+	_kamera = null
+	_ikut = {"k": karakter, "jarak": jarak, "tinggi": tinggi}
+
+func _ikuti_karakter(delta: float) -> void:
+	var tengah := Vector3.ZERO
+	for k in _ikut.k:
+		tengah += k.objek.position
+	tengah /= _ikut.k.size()
+	var h := minf(1.0, delta * 3.5)
+	_posisi = _posisi.lerp(Vector3(tengah.x * 0.7, _ikut.tinggi, minf(9.6, tengah.z + _ikut.jarak)), h)
+	lihat = lihat.lerp(Vector3(tengah.x, 1.3, tengah.z), h)
 
 func _process(delta: float) -> void:
 	waktu += delta
@@ -207,6 +240,8 @@ func _process(delta: float) -> void:
 		lihat = _kamera.l0.lerp(_kamera.l1, h)
 		if _kamera.t >= _kamera.d:
 			_kamera = null
+	if _ikut != null:
+		_ikuti_karakter(delta)
 	_jalankan_efek(delta)
 	kamera_obj.position = _posisi
 	kamera_obj.look_at(lihat)

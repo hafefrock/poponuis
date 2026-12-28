@@ -13,7 +13,15 @@ var _laju := 0.15
 var _gerakan := ""
 var _tuju = null   # Vector3 kalau sedang berjalan
 var _kecepatan := 0.0
+var _laju_gerak := Vector3.ZERO
+var _arah := 0.0          # arah hadap yang dituju
+var _baru := true         # belum pernah tampil
+var _ancang := 0.0
+var _rem := 0.0
+var _langkah_penuh := 0.0
+var _hasil_ukur := {}
 signal sampai
+signal mengepul(di: Vector3)
 
 func _init(node: Node3D) -> void:
 	objek = node
@@ -29,6 +37,7 @@ func main(nama: String, halus := 0.3) -> void:
 		return
 	assert(anim.has_animation(nama), "Animasi tidak ada: " + nama)
 	_gerakan = nama
+	anim.speed_scale = 1.0
 	anim.get_animation(nama).loop_mode = Animation.LOOP_NONE if nama in SEKALI else Animation.LOOP_LINEAR
 	anim.play(nama, halus)
 
@@ -39,25 +48,108 @@ func ekspresi(nama: String, halus := 0.15) -> void:
 
 func posisi(x: float, z: float) -> void:
 	objek.position = Vector3(x, 0, z)
+	_laju_gerak = Vector3.ZERO
 
-# Menghadap ke titik (x, z)
+# Menghadap ke titik (x, z). Badan berputar halus; di awal adegan langsung.
 func hadap(x: float, z: float) -> void:
-	objek.rotation.y = atan2(x - objek.position.x, z - objek.position.z)
+	_arah = atan2(x - objek.position.x, z - objek.position.z)
+	if _baru:
+		objek.rotation.y = _arah
 
-# Berjalan/berlari ke (x, z). "await k.jalan_ke(...).sampai" untuk menunggu tiba.
+# Berjalan/berlari ke (x, z), dengan percepatan dan pengereman.
+# "await k.jalan_ke(...).sampai" untuk menunggu tiba.
 func jalan_ke(x: float, z: float, animasi := "walk", kecepatan := 1.6) -> RefCounted:
-	hadap(x, z)
+	_ancang = 0.0
 	main(animasi, 0.15)
 	_tuju = Vector3(x, 0, z)
 	_kecepatan = kecepatan
+	_langkah_penuh = _ukur_langkah(animasi)
 	return self
 
+# Ancang-ancang gaya kartun: badan mundur, kaki berputar di tempat. Lanjutkan dengan jalan_ke.
+func ancang(detik := 0.45, x := INF, z := INF) -> void:
+	if x != INF:
+		hadap(x, z)
+	_ancang = detik
+	main("run", 0.08)
+	anim.speed_scale = 2.4
+	mengepul.emit(objek.position)
+
 func berhenti() -> void:
+	_laju_gerak = Vector3.ZERO
+	anim.speed_scale = 1.0
 	if _tuju != null:
 		_tuju = null
 		sampai.emit()
 
+# Kecepatan yang pas dengan ayunan kaki, supaya kaki tidak terlihat meluncur
+func _ukur_langkah(nama: String) -> float:
+	if not _hasil_ukur.has(nama):
+		var tulang: Skeleton3D = null
+		for t in objek.find_children("*", "Skeleton3D", true, false):
+			if t.find_bone("Foot_R") >= 0:
+				tulang = t
+				break
+		var hasil := 0.0
+		if tulang != null:
+			var kaki := tulang.find_bone("Foot_R")
+			var ke_dunia: Transform3D = objek.global_transform.affine_inverse() * tulang.global_transform
+			var lama := anim.get_animation(nama).length
+			var dulu := anim.current_animation
+			var posisi_dulu := anim.current_animation_position if dulu != "" else 0.0
+			var minimal := INF
+			var maksimal := -INF
+			anim.play(nama, 0.0)
+			for i in 25:
+				anim.seek(lama * i / 24.0, true)
+				var z: float = (ke_dunia * tulang.get_bone_global_pose(kaki).origin).z
+				minimal = minf(minimal, z)
+				maksimal = maxf(maksimal, z)
+			if dulu != "":
+				anim.play(dulu, 0.0)
+				anim.seek(posisi_dulu, true)
+			hasil = 2.0 * (maksimal - minimal) * objek.scale.z / lama
+		_hasil_ukur[nama] = hasil
+	return _hasil_ukur[nama]
+
+func _gerak(delta: float) -> void:
+	var condong := 0.0
+	if _ancang > 0.0:
+		_ancang -= delta
+		condong = -0.28
+	elif _tuju != null:
+		var sisa: Vector3 = _tuju - objek.position
+		var jarak := sisa.length()
+		var rem := _kecepatan * 5.0                                  # perlambatan
+		var mau := minf(_kecepatan, sqrt(2.0 * rem * jarak))
+		var ingin := sisa.normalized() * mau
+		_laju_gerak = _laju_gerak.move_toward(ingin, _kecepatan * 6.0 * delta)
+		if jarak <= maxf(0.05, _laju_gerak.length() * delta):
+			objek.position = _tuju
+			_tuju = null
+			if _kecepatan > 2.5:
+				mengepul.emit(objek.position)
+				_rem = 0.35
+			_laju_gerak = Vector3.ZERO
+			anim.speed_scale = 1.0
+			main("idle", 0.2)
+			sampai.emit()
+		else:
+			objek.position += _laju_gerak * delta
+			var cepat := _laju_gerak.length()
+			if cepat > 0.3:
+				_arah = atan2(_laju_gerak.x, _laju_gerak.z)
+			if _langkah_penuh > 0.05:
+				anim.speed_scale = clampf(cepat / _langkah_penuh, 0.6, 2.4)
+			condong = clampf(cepat * 0.05, 0.0, 0.26)
+	if _rem > 0.0:      # habis ngerem: badan tersentak ke belakang lalu kembali
+		_rem -= delta
+		condong = -0.3 * maxf(0.0, _rem / 0.35)
+	objek.rotation.y = lerp_angle(objek.rotation.y, _arah, minf(1.0, delta * 13.0))
+	objek.rotation.x = lerpf(objek.rotation.x, condong, minf(1.0, delta * 12.0))
+
 func perbarui(delta: float) -> void:
+	_baru = false
 	var langkah := 1.0 if _laju <= 0.0 else delta / _laju
 	for m in wajah:
 		for nama in EKSPRESI:
@@ -65,9 +157,4 @@ func perbarui(delta: float) -> void:
 			if i >= 0:
 				var target := 1.0 if nama == _ekspresi else 0.0
 				m.set_blend_shape_value(i, move_toward(m.get_blend_shape_value(i), target, langkah))
-	if _tuju != null:
-		objek.position = objek.position.move_toward(_tuju, _kecepatan * delta)
-		if objek.position.is_equal_approx(_tuju):
-			_tuju = null
-			main("idle")
-			sampai.emit()
+	_gerak(delta)

@@ -54,7 +54,8 @@ func terpental(k, x: float, z: float, tinggi := 1.2, detik := 0.6, putar := 0.0)
 	var arah: float = k.objek.rotation.y
 	return animasikan(detik, func(u, _d):
 		k.objek.position = Vector3(lerpf(awal.x, x, u), sin(u * PI) * tinggi, lerpf(awal.z, z, u))
-		k.objek.rotation.y = arah + u * putar * TAU)
+		k.objek.rotation.y = arah + u * putar * TAU
+		k._arah = k.objek.rotation.y)
 
 # Benda (keju, piring) melayang lalu memantul ke titik tujuan
 func pantul(benda: Node3D, tujuan: Vector3, tinggi := 2.0, detik := 1.2, kali := 3) -> Signal:

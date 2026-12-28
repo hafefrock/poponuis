@@ -117,6 +117,8 @@ Aturan penting:
 | `p.karakter(nama, x, z, pakaian)` | `poponuis`, `tikus`, `kucing` |
 | `p.kamera(posisi, titik, detik)` | detik 0 = potong langsung |
 | `await p.tunggu(detik)` | menunggu |
+| `p.dekat(k, jarak, samping)` | potong ke bidikan dekat wajah |
+| `p.ikuti([k1, k2], jarak, tinggi)` | kamera mengikuti karakter sampai `p.kamera` dipanggil lagi |
 | `p.suara(nama, durasi)` | bunyi (lihat **Suara**) |
 | `p.teks("BONK!", detik, di, besar, warna)` | teks komik di layar; `di` = `Vector2(0.5, 0.28)` |
 | `p.keju(x, y, z, besar)` | keju, bisa dipantulkan dengan `p.pantul` |
@@ -129,6 +131,7 @@ Aturan penting:
 | `k.ekspresi("marah")` | ganti wajah |
 | `k.posisi(x, z)` / `k.hadap(x, z)` | pindah / menghadap |
 | `k.jalan_ke(x, z, animasi, kecepatan)` | berjalan atau berlari; `await ....sampai` untuk menunggu |
+| `k.ancang(detik, x, z)` | ancang-ancang kartun sebelum ngebut (lanjutkan dengan `jalan_ke`) |
 
 Animasi: `idle walk run sneak jump wave look talk point grab carry happy clap laugh sad shy surprised angry sit sleep`
 
@@ -158,6 +161,13 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 | Perasaan | `ding kaget bintang gagal hmm` |
 | Hewan | `cicit meong` |
 | Musik | `musikSantai musikNgendap musikKejar` (beri durasi) |
+
+## Supaya terasa seperti film
+
+- Potong antar kamera: bidikan lebar untuk gerak, `p.dekat` untuk reaksi wajah.
+- Beri jeda sebelum lelucon: menoleh dulu, diam sebentar, baru kaget.
+- Sebelum kabur atau mengejar, pakai `k.ancang`. Saat kejar-kejaran, pakai `p.ikuti`.
+- Putar badan, percepatan, pengereman, condong, dan debu sudah otomatis.
 
 ## Musik dan suara per film
 
