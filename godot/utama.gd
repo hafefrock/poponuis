@@ -103,7 +103,7 @@ func tempat(nama: String) -> void:
 	matahari.shadow_enabled = true
 	matahari.directional_shadow_max_distance = 60.0 if nama == "halaman" else 30.0
 	if halus:
-		matahari.light_angular_distance = 3.0
+		matahari.shadow_blur = 2.0
 	add_child(matahari)
 	matahari.look_at_from_position(o.matahari[2], Vector3.ZERO)
 
@@ -115,7 +115,7 @@ func tempat(nama: String) -> void:
 		l.position = Vector3(t[3], t[4], t[5])
 		l.shadow_enabled = t[6]
 		if halus:
-			l.light_size = 0.45
+			l.shadow_blur = 2.0
 		add_child(l)
 
 # Panggil karakter: poponuis, kucing, tikus. pakaian = nomor setelan (0 = polos).
