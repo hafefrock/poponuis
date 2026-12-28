@@ -1,5 +1,8 @@
 # Baju dasar
 
+> **Catatan:** contoh di file ini memakai kode three.js. Mesin film sekarang Godot, dan di Godot
+> baju dasar, celana, sepatu, sablon, serta motif **belum bisa dipakai** (baru setelan 1-15).
+
 Folder `baju/` terpisah dari setelan di folder `pakaian/`. Tiap baju sudah dengan celana dan sepatu.
 
 | Nomor | Baju | Isi |
