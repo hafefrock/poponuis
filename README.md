@@ -74,7 +74,7 @@ Poponuis bukan manusia: jangan diubah jadi manusia biasa (kulitnya tetap pink, b
 ```
 
 `ruangan` dan `karakter` harus memuat **semua** yang dipakai adegan. `karakter` berisi pasangan nama dan
-nomor pakaian; pasangan yang tidak tercantum akan gagal dimuat. Ukuran video 1280x720.
+nomor pakaian; pasangan yang tidak tercantum akan gagal dimuat. Ukuran video 1920x1080 (Full HD).
 
 ## Bentuk satu adegan
 
@@ -103,7 +103,7 @@ Aturan penting:
 - Indentasi GDScript memakai **tab**.
 - Waktu **hanya** lewat `p.tunggu`, `jalan_ke(...).sampai`, `p.kamera`, dan efek. Jangan memakai `Timer` atau jam komputer.
 - Tiap adegan berdiri sendiri. Supaya sambungannya mulus, awali dari posisi akhir adegan sebelumnya.
-- Batas pengaman 10 menit film per adegan. Usahakan **paling lama 2 menit** karena batas kerja GitHub 6 jam.
+- Batas pengaman 10 menit film per adegan. Usahakan **paling lama 1,5 menit** karena batas kerja GitHub 6 jam.
 - Posisi: `x` kiri (-) / kanan (+), `y` tinggi, `z` belakang (-) / depan (+).
 - Kamera harus di dalam ruangan (ruang tamu: z di bawah 10), kalau tidak yang terlihat hanya dinding.
 
@@ -192,7 +192,7 @@ export default ({ nada, desis, acak }) => ({
 - **Manual:** tab **Actions** → **Film Godot** → **Run workflow** → tulis nama folder film.
 - Adegan dirender satu per satu lalu digabung. Kalau satu gagal, berikutnya tidak dijalankan.
 - Hasil diunduh di bagian **Artifacts**: `film-<nama>` (utuh) atau `adegan-001`, dan seterusnya.
-- Perkiraan waktu: sekitar 2,6 detik per frame di komputer tes, jadi 1 menit film ± 1 jam.
+- Perkiraan waktu: 1 menit film ± 2 jam.
 
 ## Render di komputer (opsional)
 

@@ -81,7 +81,7 @@ try {
     ? ['--rendering-driver', 'opengl3']
     : ['--rendering-method', 'forward_plus', '--rendering-driver', 'vulkan'];
   const perintah = [GODOT, '--path', PROYEK, ...mesin, '--audio-driver', 'Dummy', '--write-movie', avi, '--fixed-fps', String(fps), '--', film, adegan, catatan];
-  const layar = process.platform === 'linux' && !process.env.DISPLAY ? ['xvfb-run', '-a', '-s', '-screen 0 1280x720x24'] : [];
+  const layar = process.platform === 'linux' && !process.env.DISPLAY ? ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] : [];
   const [program, ...arg] = [...layar, ...perintah];
   execFileSync(program, arg, { stdio: 'inherit' });
 
