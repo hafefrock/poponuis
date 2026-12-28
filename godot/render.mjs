@@ -52,18 +52,27 @@ try {
       return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([buf])); });
     }, ruang));
   }
-  for (const [nama, pakaian] of atur.karakter) {
-    await simpan(`${nama}_${pakaian}`, await page.evaluate(async ([nama, pakaian]) => {
+  // karakter: ["poponuis", 1]  atau  { "kode": "nuisKaos", "nama": "poponuis", "baju": 1, "celana": 2, ... }
+  for (const data of atur.karakter) {
+    const k = Array.isArray(data) ? { nama: data[0], pakaian: data[1], kode: `${data[0]}_${data[1]}` } : data;
+    if (!k.kode || !k.nama) throw new Error('Karakter di film.json perlu "kode" dan "nama": ' + JSON.stringify(data));
+    await simpan(k.kode, await page.evaluate(async (atur) => {
       const { Panggung } = await import('/Src/karakter.js');
       const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
       const panggung = new Panggung();
       panggung.renderer.setAnimationLoop(null);   // jangan dirender: bahan asli harus utuh
-      const k = await panggung.buatKarakter(nama, { pakaian });
+      const k = await panggung.buatKarakter(atur.nama, { pakaian: atur.pakaian ?? 0 });
+      const alamat = (u) => '/' + u.replace(/^\//, '');
+      if (atur.baju) await k.baju(atur.baju);
+      if (atur.celana !== undefined) await k.celana(atur.celana, { warna: atur.warnaCelana });
+      if (atur.sepatu !== undefined) await k.sepatu(atur.sepatu, { warna: atur.warnaSepatu });
+      if (atur.sablon || atur.warnaBaju) await k.sablon(atur.sablon && alamat(atur.sablon), { warna: atur.warnaBaju, ukuran: atur.ukuranSablon });
+      if (atur.motif || atur.warnaMotif) await k.motif(atur.motif && alamat(atur.motif), { warna: atur.warnaMotif, ukuran: atur.ukuranMotif });
       k.mixer.stopAllAction();
       const buf = await new GLTFExporter().parseAsync(k.objek, { binary: true, animations: k.klip });
       panggung.renderer.dispose(); panggung.renderer.forceContextLoss(); panggung.renderer.domElement.remove();
       return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([buf])); });
-    }, [nama, pakaian]));
+    }, k));
   }
   if (galat.length) throw new Error(galat.join('\n'));
 

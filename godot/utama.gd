@@ -100,8 +100,12 @@ func tempat(nama: String) -> void:
 		add_child(l)
 
 # Panggil karakter: poponuis, kucing, tikus. pakaian = nomor setelan (0 = polos).
+# Untuk baju/celana/sepatu/sablon, pakai "kode" dari film.json sebagai nama.
 func karakter(nama: String, x := 0.0, z := 0.0, pakaian := 0) -> RefCounted:
-	var node := _muat("%s_%d.glb" % [nama, pakaian])
+	var berkas := nama + ".glb"
+	if not FileAccess.file_exists("res://aset/" + berkas):
+		berkas = "%s_%d.glb" % [nama, pakaian]
+	var node := _muat(berkas)
 	for m in node.find_children("*", "MeshInstance3D", true, false):
 		m.extra_cull_margin = 4.0
 		for i in m.mesh.get_surface_count():

@@ -133,6 +133,7 @@ Animasi: `idle walk run sneak jump wave look talk point grab carry happy clap la
 Ekspresi: `netral senang tertawa kaget marah sedih takut licik`
 
 Pakaian (hanya poponuis): setelan 1-15 (lihat `karakter/poponuis/15_style_set_bernomor.png`), 0 = polos.
+Untuk baju dasar, celana, sepatu, sablon, dan motif, lihat [CARA_BAJU.md](CARA_BAJU.md).
 
 ### Efek
 
@@ -180,6 +181,5 @@ Perlu driver Vulkan. Tanpa Vulkan, tambahkan `MESIN=ringan` (bayangannya lebih k
 
 ## Belum ada
 
-- Di Godot: baju dasar 1-6, celana, sepatu, sablon, dan motif (hanya setelan 1-15 yang bisa dipakai).
 - Di Godot: benda seperti keju, dan teks di layar.
 - Cerita panjang (baru ada tes 5 detik).
