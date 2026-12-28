@@ -1,8 +1,11 @@
 // Musik dan efek suara komedi, dibuat dengan kode (WebAudio).
 
-function acak(benih = 7) { let a = benih; return () => { a = (a * 16807) % 2147483647; return a / 2147483647 * 2 - 1; }; }
+export function acak(benih = 7) { let a = benih; return () => { a = (a * 16807) % 2147483647; return a / 2147483647 * 2 - 1; }; }
 
-function nada(ctx, keluar, { f, f2 = f, t, d, jenis = 'sine', vol = 0.2, serang = 0.005, getar = 0, lajuGetar = 6, saring }) {
+let geser = 1;   // pengali nada: efek umum dibuat sedikit berbeda tiap dipakai
+
+export function nada(ctx, keluar, { f, f2 = f, t, d, jenis = 'sine', vol = 0.2, serang = 0.005, getar = 0, lajuGetar = 6, saring }) {
+  f *= geser; f2 *= geser;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = jenis;
   o.frequency.setValueAtTime(f, t);
@@ -21,7 +24,8 @@ function nada(ctx, keluar, { f, f2 = f, t, d, jenis = 'sine', vol = 0.2, serang 
   o.start(t); o.stop(t + d + 0.02);
 }
 
-function desis(ctx, keluar, { t, d, f, f2 = f, vol = 0.3, q = 1, jenis = 'bandpass', benih = 7 }) {
+export function desis(ctx, keluar, { t, d, f, f2 = f, vol = 0.3, q = 1, jenis = 'bandpass', benih = 7 }) {
+  f *= geser; f2 *= geser;
   const n = Math.ceil(ctx.sampleRate * d), buf = ctx.createBuffer(1, n, ctx.sampleRate), data = buf.getChannelData(0), r = acak(benih);
   for (let i = 0; i < n; i++) data[i] = r();
   const s = ctx.createBufferSource(), saring = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -56,16 +60,15 @@ const EFEK = {
 
 export const NAMA_SUARA = Object.keys(EFEK);
 
-export function bunyi(ctx, keluar, nama, t, durasi, rekaman) {
-  if (!EFEK[nama] && !rekaman) throw new Error(`Suara "${nama}" tidak ada`);
-  if (!rekaman) return EFEK[nama](ctx, keluar, t, durasi);
-  const s = ctx.createBufferSource(), g = ctx.createGain();
-  s.buffer = rekaman; s.connect(g).connect(keluar); s.start(t);
-  if (durasi) { s.loop = rekaman.duration < durasi; g.gain.setValueAtTime(1, t + Math.max(0, durasi - 0.2)); g.gain.linearRampToValueAtTime(0, t + durasi); s.stop(t + durasi); }
+// khusus = suara milik satu film (godot/film/<film>/suara.js); namanya boleh menimpa suara umum.
+export function bunyi(ctx, keluar, nama, t, durasi, khusus = {}) {
+  const buat = khusus[nama] ?? EFEK[nama];
+  if (!buat) throw new Error(`Suara "${nama}" tidak ada`);
+  return buat(ctx, keluar, t, durasi);
 }
 
 // Campuran akhir untuk video: gema ringan, volume seimbang, musik mengecil saat ada efek.
-export function campur(ctx, daftar, rekaman = {}) {
+export function campur(ctx, daftar, khusus = {}) {
   const tekan = ctx.createDynamicsCompressor();
   tekan.threshold.value = -16; tekan.ratio.value = 4;
   tekan.connect(ctx.destination);
@@ -76,10 +79,12 @@ export function campur(ctx, daftar, rekaman = {}) {
   const efek = ctx.createGain(); efek.connect(tekan); efek.connect(gema);
   const musik = ctx.createGain(); musik.connect(tekan);
   const urut = [...daftar].sort((a, b) => a.t - b.t);
-  let bebas = 0;
+  let bebas = 0, ke = 0;
   for (const s of urut) {
     const iniMusik = s.nama.startsWith('musik');
-    bunyi(ctx, iniMusik ? musik : efek, s.nama, s.t, s.durasi, rekaman[s.nama]);
+    geser = iniMusik || khusus[s.nama] ? 1 : 1 + ((ke++ * 3) % 5 - 2) * 0.03;
+    bunyi(ctx, iniMusik ? musik : efek, s.nama, s.t, s.durasi, khusus);
+    geser = 1;
     if (!iniMusik && s.t >= bebas) {
       musik.gain.setValueAtTime(1, s.t);
       musik.gain.linearRampToValueAtTime(0.4, s.t + 0.05);

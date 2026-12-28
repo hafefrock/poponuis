@@ -87,10 +87,13 @@ try {
 
   // 3. Suara dibuat dengan kode (Src/suara.js) lalu digabung
   const { lama, suara } = JSON.parse(await readFile(catatan, 'utf8'));
-  const b64 = await page.evaluate(async ([lama, suara]) => {
-    const { campur } = await import('/Src/suara.js');
+  const punya = await readFile(join(PROYEK, 'film', film, 'suara.js')).then(() => true, () => false);
+  const b64 = await page.evaluate(async ([lama, suara, khusus]) => {
+    const alat = await import('/Src/suara.js');
+    const { campur } = alat;
+    const tambahan = khusus ? (await import(khusus)).default(alat) : {};
     const ctx = new OfflineAudioContext(2, Math.ceil(lama * 48000), 48000);
-    campur(ctx, suara);
+    campur(ctx, suara, tambahan);
     const buf = await ctx.startRendering(), n = buf.length, data = new DataView(new ArrayBuffer(44 + n * 4));
     const tulis = (p, s) => [...s].forEach((c, i) => data.setUint8(p + i, c.charCodeAt(0)));
     tulis(0, 'RIFF'); data.setUint32(4, 36 + n * 4, true); tulis(8, 'WAVEfmt '); data.setUint32(16, 16, true);
@@ -98,7 +101,8 @@ try {
     data.setUint16(32, 4, true); data.setUint16(34, 16, true); tulis(36, 'data'); data.setUint32(40, n * 4, true);
     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) data.setInt16(44 + i * 4 + c * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true); }
     return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(new Blob([data.buffer])); });
-  }, [lama, suara]);
+  }, [lama, suara, punya ? `/godot/film/${film}/suara.js` : null]);
+  if (galat.length) throw new Error(galat.join('\n'));
   await writeFile(wav, Buffer.from(b64, 'base64'));
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', avi, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', hasil], { stdio: 'inherit' });
   console.log(`Selesai: ${hasil} (${lama.toFixed(1)} detik)`);

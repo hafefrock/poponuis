@@ -159,6 +159,22 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 | Hewan | `cicit meong` |
 | Musik | `musikSantai musikNgendap musikKejar` (beri durasi) |
 
+## Musik dan suara per film
+
+**Tiap film boleh, dan sebaiknya, punya musik sendiri** yang mengikuti ceritanya. Tulis di
+`godot/film/<film>/suara.js`, lalu panggil namanya dengan `p.suara(...)` di adegan:
+
+```js
+export default ({ nada, desis, acak }) => ({
+  musikTegang: (ctx, keluar, t, durasi) => { /* nada(ctx, keluar, { f, t, d, jenis, vol }) */ },
+  bunyiUfo: (ctx, keluar, t) => nada(ctx, keluar, { f: 300, f2: 900, t, d: 0.6, vol: 0.2 }),
+});
+```
+
+- Nama yang diawali `musik` masuk jalur musik (mengecil saat ada efek).
+- Suara umum (tabel di atas) dipakai bersama; nadanya otomatis sedikit berbeda tiap kali.
+- Contoh lengkap: `godot/film/keju/suara.js` (waltz santai, petikan mengendap, musik kejar dengan drum, trombon kalah).
+
 ## Render di GitHub
 
 - **Otomatis:** setiap perubahan di `godot/` yang masuk `main`. Yang dirender adalah film yang berubah, atau `kejar`.
@@ -183,4 +199,4 @@ Perlu driver Vulkan. Tanpa Vulkan, tambahkan `MESIN=ringan` (bayangannya lebih k
 
 ## Belum ada
 
-- Cerita panjang (baru ada tes 5 detik).
+- Cerita panjang (baru ada tes 5 detik dan `keju`, 30 detik).

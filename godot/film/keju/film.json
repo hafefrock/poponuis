@@ -1,0 +1,7 @@
+{
+  "judul": "Keju Curian",
+  "fps": 24,
+  "adegan": ["keju.gd"],
+  "ruangan": ["ruangTamu"],
+  "karakter": [["poponuis", 1], ["tikus", 0], ["kucing", 0]]
+}
