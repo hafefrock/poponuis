@@ -131,6 +131,7 @@ Aturan penting:
 | `k.ekspresi("marah")` | ganti wajah |
 | `k.posisi(x, z)` / `k.hadap(x, z)` | pindah / menghadap |
 | `k.jalan_ke(x, z, animasi, kecepatan)` | berjalan atau berlari; `await ....sampai` untuk menunggu |
+| `k.kejar(yang_dikejar, jarak, kecepatan)` | mengejar tepat di belakang, mengikuti jalur yang sama; berhenti dengan `jalan_ke` |
 | `k.ancang(detik, x, z)` | ancang-ancang kartun sebelum ngebut (lanjutkan dengan `jalan_ke`) |
 
 Animasi: `idle walk run sneak jump wave look talk point grab carry happy clap laugh sad shy surprised angry sit sleep`
@@ -166,7 +167,7 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 
 - Potong antar kamera: bidikan lebar untuk gerak, `p.dekat` untuk reaksi wajah.
 - Beri jeda sebelum lelucon: menoleh dulu, diam sebentar, baru kaget.
-- Sebelum kabur atau mengejar, pakai `k.ancang`. Saat kejar-kejaran, pakai `p.ikuti`.
+- Sebelum kabur atau mengejar, pakai `k.ancang`. Saat kejar-kejaran, pakai `k.kejar` (jangan beri pengejar tujuan sendiri) dan `p.ikuti`.
 - Putar badan, percepatan, pengereman, condong, dan debu sudah otomatis.
 
 ## Musik dan suara per film

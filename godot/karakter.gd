@@ -20,6 +20,9 @@ var _ancang := 0.0
 var _rem := 0.0
 var _langkah_penuh := 0.0
 var _hasil_ukur := {}
+var _jejak: Array = []    # posisi yang baru dilewati, diikuti oleh pengejar
+var _buru = null          # karakter yang sedang dikejar
+var _jarak_buru := 1.3
 signal sampai
 signal mengepul(di: Vector3)
 
@@ -48,6 +51,7 @@ func ekspresi(nama: String, halus := 0.15) -> void:
 
 func posisi(x: float, z: float) -> void:
 	objek.position = Vector3(x, 0, z)
+	_jejak.clear()
 	_laju_gerak = Vector3.ZERO
 
 # Menghadap ke titik (x, z). Badan berputar halus; di awal adegan langsung.
@@ -60,22 +64,50 @@ func hadap(x: float, z: float) -> void:
 # "await k.jalan_ke(...).sampai" untuk menunggu tiba.
 func jalan_ke(x: float, z: float, animasi := "walk", kecepatan := 1.6) -> RefCounted:
 	_ancang = 0.0
+	_buru = null
 	main(animasi, 0.15)
 	_tuju = Vector3(x, 0, z)
 	_kecepatan = kecepatan
 	_langkah_penuh = _ukur_langkah(animasi)
 	return self
 
+# Mengejar tepat di belakang: mengikuti jalur yang sama dengan yang dikejar, sejauh "jarak".
+# Berhenti mengejar dengan jalan_ke atau berhenti.
+func kejar(yang_dikejar, jarak := 1.3, kecepatan := 5.5) -> void:
+	_tuju = null
+	_ancang = 0.0
+	_buru = yang_dikejar
+	_jarak_buru = jarak
+	_kecepatan = kecepatan
+	main("run", 0.12)
+	_langkah_penuh = _ukur_langkah("run")
+
+# Titik di jalur karakter ini, sejauh "jarak" di belakangnya
+func titik_jejak(jarak: float) -> Vector3:
+	var lalu: Vector3 = objek.position
+	for i in range(_jejak.size() - 1, -1, -1):
+		var ruas: float = lalu.distance_to(_jejak[i])
+		if ruas >= jarak and ruas > 0.0:
+			return lalu.lerp(_jejak[i], jarak / ruas)
+		jarak -= ruas
+		lalu = _jejak[i]
+	# jalurnya belum cukup panjang: tepat di belakang punggungnya
+	return lalu - Vector3(sin(objek.rotation.y), 0, cos(objek.rotation.y)) * jarak
+
 # Ancang-ancang gaya kartun: badan mundur, kaki berputar di tempat. Lanjutkan dengan jalan_ke.
 func ancang(detik := 0.45, x := INF, z := INF) -> void:
 	if x != INF:
 		hadap(x, z)
 	_ancang = detik
+	_buru = null
 	main("run", 0.08)
 	anim.speed_scale = 2.4
 	mengepul.emit(objek.position)
 
 func berhenti() -> void:
+	if _buru != null:
+		_buru = null
+		main("idle", 0.2)
 	_laju_gerak = Vector3.ZERO
 	anim.speed_scale = 1.0
 	if _tuju != null:
@@ -117,6 +149,18 @@ func _gerak(delta: float) -> void:
 	if _ancang > 0.0:
 		_ancang -= delta
 		condong = -0.28
+	elif _buru != null:
+		var sasaran: Vector3 = _buru.titik_jejak(_jarak_buru)
+		var sisa: Vector3 = sasaran - objek.position
+		var mau := minf(_kecepatan, sisa.length() * 9.0)
+		_laju_gerak = _laju_gerak.move_toward(sisa.normalized() * mau, _kecepatan * 8.0 * delta)
+		objek.position += _laju_gerak * delta
+		var cepat := _laju_gerak.length()
+		if cepat > 0.3:
+			_arah = atan2(_laju_gerak.x, _laju_gerak.z)
+		if _langkah_penuh > 0.05:
+			anim.speed_scale = clampf(cepat / _langkah_penuh, 0.6, 2.4)
+		condong = clampf(cepat * 0.05, 0.0, 0.26)
 	elif _tuju != null:
 		var sisa: Vector3 = _tuju - objek.position
 		var jarak := sisa.length()
@@ -158,3 +202,7 @@ func perbarui(delta: float) -> void:
 				var target := 1.0 if nama == _ekspresi else 0.0
 				m.set_blend_shape_value(i, move_toward(m.get_blend_shape_value(i), target, langkah))
 	_gerak(delta)
+	if _jejak.is_empty() or objek.position.distance_to(_jejak[-1]) > 0.08:
+		_jejak.append(objek.position)
+		if _jejak.size() > 200:
+			_jejak.pop_front()

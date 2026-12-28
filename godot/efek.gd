@@ -80,13 +80,15 @@ func _polos(warna: Color) -> StandardMaterial3D:
 	return m
 
 # Kepulan debu di posisi tertentu
-func debu(posisi: Vector3, besar := 0.22, jumlah := 9, detik := 0.7, warna := Color("f3ead8")) -> Signal:
+func debu(posisi: Vector3, besar := 0.22, jumlah := 9, detik := 0.7, warna := Color("d9c3a5")) -> Signal:
 	var bentuk := SphereMesh.new()
 	bentuk.radius = 1.0
 	bentuk.height = 2.0
 	bentuk.radial_segments = 12
 	bentuk.rings = 8
-	bentuk.material = _polos(warna)
+	var bahan := _polos(warna)
+	bahan.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bentuk.material = bahan
 	var grup := Node3D.new()
 	grup.position = posisi
 	add_child(grup)
@@ -99,6 +101,7 @@ func debu(posisi: Vector3, besar := 0.22, jumlah := 9, detik := 0.7, warna := Co
 		grup.add_child(m)
 		bola.append(m)
 	return animasikan(detik, func(u, _d):
+		bahan.albedo_color.a = 0.32 * (1.0 - u)
 		for i in bola.size():
 			var a := float(i) / jumlah * TAU
 			var r: float = 0.2 + (i % 3) * 0.12 + u * 0.7
