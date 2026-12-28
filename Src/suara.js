@@ -1,5 +1,4 @@
 // Musik dan efek suara komedi, dibuat dengan kode (WebAudio).
-// Bisa diganti rekaman asli lewat render/unduhan.json.
 
 function acak(benih = 7) { let a = benih; return () => { a = (a * 16807) % 2147483647; return a / 2147483647 * 2 - 1; }; }
 

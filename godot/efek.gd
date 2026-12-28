@@ -145,3 +145,39 @@ func pusing(k, detik := 2.0) -> Signal:
 		b.rotation.y += delta * 5
 		if u >= 1.0:
 			kepala.queue_free())
+
+# Teks komik di layar, misalnya "BONK!". di = letak di layar (0..1), tengah atas bila tidak diisi.
+func teks(isi: String, detik := 1.0, di := Vector2(0.5, 0.28), besar := 120, warna := Color("ffd21f")) -> Signal:
+	var huruf := FontVariation.new()
+	huruf.base_font = ThemeDB.fallback_font
+	huruf.variation_embolden = 1.2
+	var atur := LabelSettings.new()
+	atur.font = huruf
+	atur.font_size = besar
+	atur.font_color = warna
+	atur.outline_size = int(besar * 0.22)
+	atur.outline_color = Color("2a1430")
+	var label := Label.new()
+	label.text = isi
+	label.label_settings = atur
+	var lapis := CanvasLayer.new()
+	lapis.layer = 2
+	lapis.add_child(label)
+	add_child(lapis)
+	var ukuran := label.get_minimum_size()
+	label.size = ukuran
+	label.pivot_offset = ukuran / 2
+	label.position = get_viewport().get_visible_rect().size * di - ukuran / 2
+	label.rotation = -0.08
+	label.scale = Vector2.ONE * 0.01
+	return animasikan(detik, func(u, _d):
+		var t: float = u * detik
+		var s := 1.0
+		if t < 0.12:
+			s = lerpf(0.01, 1.25, t / 0.12)
+		elif t < 0.22:
+			s = lerpf(1.25, 1.0, (t - 0.12) / 0.1)
+		label.scale = Vector2.ONE * s
+		label.modulate.a = minf(1.0, (1.0 - u) / 0.12)
+		if u >= 1.0:
+			lapis.queue_free())

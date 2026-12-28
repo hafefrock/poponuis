@@ -1,4 +1,4 @@
-# Cahaya tiap ruangan (mengikuti Src/rumah/sinema.js).
+# Cahaya tiap ruangan.
 extends RefCounted
 
 # matahari: [warna, kuat, asal]; titik: [warna, kuat, jangkauan, x, y, z, bayangan]

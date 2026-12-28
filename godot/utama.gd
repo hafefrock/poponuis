@@ -21,6 +21,7 @@ func _ready() -> void:
 	halus = RenderingServer.get_rendering_device() != null
 	kamera_obj.fov = 40
 	add_child(kamera_obj)
+	_pinggir_gelap()
 	kamera_obj.position = _posisi
 	var arg := OS.get_cmdline_user_args()
 	var film := arg[0] if arg.size() > 0 else "kejar"
@@ -32,6 +33,24 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	_jalankan(naskah.new())
+
+# Pinggir gambar sedikit gelap (gaya Pixar + The Bad Guys)
+func _pinggir_gelap() -> void:
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+void fragment() {
+	float d = length((UV - 0.5) * vec2(1.0, 0.85));
+	COLOR = vec4(0.008, 0.003, 0.012, smoothstep(0.38, 0.75, d) * 0.38);
+}"""
+	var bahan := ShaderMaterial.new()
+	bahan.shader = sh
+	var kotak := ColorRect.new()
+	kotak.material = bahan
+	kotak.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var lapis := CanvasLayer.new()
+	lapis.layer = 1
+	lapis.add_child(kotak)
+	add_child(lapis)
 
 func _jalankan(adegan: Object) -> void:
 	await adegan.jalan(self)
@@ -120,6 +139,34 @@ func karakter(nama: String, x := 0.0, z := 0.0, pakaian := 0) -> RefCounted:
 	k.main("idle")
 	daftar_karakter.append(k)
 	return k
+
+# Keju: benda yang bisa dipantulkan dengan p.pantul
+func keju(x := 0.0, y := 0.0, z := 0.0, besar := 1.0) -> Node3D:
+	var bahan := StandardMaterial3D.new()
+	bahan.albedo_color = Color("ffc93c")
+	bahan.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	var gelap := bahan.duplicate()
+	gelap.albedo_color = Color("e39a1c")
+	var bentuk := CSGCombiner3D.new()
+	var irisan := CSGPolygon3D.new()
+	irisan.polygon = PackedVector2Array([Vector2(-0.34, 0), Vector2(0.32, 0), Vector2(0.36, 0.05),
+		Vector2(0.36, 0.3), Vector2(0.3, 0.34), Vector2(0.18, 0.31), Vector2(-0.33, 0.06), Vector2(-0.36, 0.02)])
+	irisan.depth = 0.34
+	irisan.position.z = 0.17
+	irisan.material = bahan
+	bentuk.add_child(irisan)
+	for lubang in [[-0.08, 0.07, 0.17, 0.07], [0.2, 0.2, 0.17, 0.08], [0.24, 0.06, 0.17, 0.045], [0.36, 0.17, 0.0, 0.07], [0.06, 0.19, 0.04, 0.065]]:
+		var bola := CSGSphere3D.new()
+		bola.operation = CSGShape3D.OPERATION_SUBTRACTION
+		bola.radius = lubang[3]
+		bola.radial_segments = 16
+		bola.position = Vector3(lubang[0], lubang[1], lubang[2])
+		bola.material = gelap
+		bentuk.add_child(bola)
+	bentuk.position = Vector3(x, y, z)
+	bentuk.scale = Vector3.ONE * besar
+	add_child(bentuk)
+	return bentuk
 
 # Bunyi dari Src/suara.js: tik pop ding boing kaget syut siulJatuh gedebuk plak gubrak pecah bintang cicit meong hmm langkah gagal musikSantai musikNgendap musikKejar
 func suara(nama: String, durasi := 0.0) -> void:

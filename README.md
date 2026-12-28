@@ -118,6 +118,8 @@ Aturan penting:
 | `p.kamera(posisi, titik, detik)` | detik 0 = potong langsung |
 | `await p.tunggu(detik)` | menunggu |
 | `p.suara(nama, durasi)` | bunyi (lihat **Suara**) |
+| `p.teks("BONK!", detik, di, besar, warna)` | teks komik di layar; `di` = `Vector2(0.5, 0.28)` |
+| `p.keju(x, y, z, besar)` | keju, bisa dipantulkan dengan `p.pantul` |
 
 ### Karakter (`k`)
 
@@ -181,5 +183,4 @@ Perlu driver Vulkan. Tanpa Vulkan, tambahkan `MESIN=ringan` (bayangannya lebih k
 
 ## Belum ada
 
-- Di Godot: benda seperti keju, dan teks di layar.
 - Cerita panjang (baru ada tes 5 detik).
