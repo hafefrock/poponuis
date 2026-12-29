@@ -9,7 +9,7 @@ on:
         required: true
   push:
     branches: [main]
-    paths: ['godot/**', '.github/workflows/godot.yml']
+    paths: ['godot/**', '.github/workflows/render.yml']
 
 permissions:
   contents: read
@@ -39,8 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
-      max-parallel: 1
-      fail-fast: true
+      fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.siapkan.outputs.adegan) }}
     steps:
