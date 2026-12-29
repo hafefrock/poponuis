@@ -9,6 +9,8 @@ func jalan(p) -> void:
 	var tikus = p.karakter("tikus", -4.8, 1.8)
 	var kucing = p.karakter("kucing", -7.5, 1.0)
 	var kue = Properti.buat_kue(p, Vector3(-4.8, 1.0, 1.8))
+	p.animasikan(58.0, func(_u, _d):
+		kue.position = tikus.objek.position + Vector3(0, 0.95, 0))
 
 	p.kamera(Vector3(-1.0, 3.0, 9.5), Vector3(-1.5, 1.1, 1.0))
 	p.suara("musikKejar", 58.0)
