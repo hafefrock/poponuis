@@ -24,6 +24,9 @@ var _lanjut: Array = []   # titik berikutnya pada sebuah rute
 var _jejak: Array = []    # posisi yang baru dilewati, diikuti oleh pengejar
 var _buru = null          # karakter yang sedang dikejar
 var _jarak_buru := 1.3
+var _posisi_lalu := Vector3.ZERO
+var _diam := 0.0          # sudah berapa lama tidak berpindah
+var _buru_berhenti := false   # pengejar sedang menunggu karena yang dikejar diam
 signal sampai
 signal mengepul(di: Vector3)
 
@@ -41,6 +44,7 @@ func main(nama: String, halus := 0.3) -> void:
 		return
 	assert(anim.has_animation(nama), "Animasi tidak ada: " + nama)
 	_gerakan = nama
+	_buru_berhenti = false
 	anim.speed_scale = 1.0
 	anim.get_animation(nama).loop_mode = Animation.LOOP_NONE if nama in SEKALI else Animation.LOOP_LINEAR
 	anim.play(nama, halus)
@@ -170,7 +174,7 @@ func _gerak(delta: float) -> void:
 		var cepat := _laju_gerak.length()
 		if cepat > 0.3:
 			_arah = atan2(_laju_gerak.x, _laju_gerak.z)
-		if _langkah_penuh > 0.05:
+		if _langkah_penuh > 0.05 and _gerakan == "run":
 			anim.speed_scale = clampf(cepat / _langkah_penuh, 0.6, 2.4)
 		condong = clampf(cepat * 0.05, 0.0, 0.26)
 	elif _tuju != null:
@@ -208,6 +212,20 @@ func _gerak(delta: float) -> void:
 	objek.rotation.y = lerp_angle(objek.rotation.y, _arah, minf(1.0, delta * 13.0))
 	objek.rotation.x = lerpf(objek.rotation.x, condong, minf(1.0, delta * 12.0))
 
+# Kaki hanya boleh melangkah kalau badannya memang berpindah (kecuali ancang-ancang).
+func _jangan_lari_di_tempat(delta: float) -> void:
+	var laju := objek.position.distance_to(_posisi_lalu) / maxf(delta, 0.001)
+	_posisi_lalu = objek.position
+	if laju > 0.3 or _ancang > 0.0:
+		_diam = 0.0
+		if _buru_berhenti and _buru != null and laju > 0.3:
+			main("run", 0.12)
+		return
+	_diam += delta
+	if _diam > 0.25 and _tuju == null and _gerakan in ["run", "walk", "sneak"]:
+		main("idle", 0.2)
+		_buru_berhenti = _buru != null
+
 func perbarui(delta: float) -> void:
 	_baru = false
 	var langkah := 1.0 if _laju <= 0.0 else delta / _laju
@@ -218,6 +236,7 @@ func perbarui(delta: float) -> void:
 				var target := 1.0 if nama == _ekspresi else 0.0
 				m.set_blend_shape_value(i, move_toward(m.get_blend_shape_value(i), target, langkah))
 	_gerak(delta)
+	_jangan_lari_di_tempat(delta)
 	if _jejak.is_empty() or objek.position.distance_to(_jejak[-1]) > 0.08:
 		_jejak.append(objek.position)
 		if _jejak.size() > 200:

@@ -164,6 +164,14 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 | Perasaan | `ding kaget bintang gagal hmm` |
 | Hewan | `cicit meong` |
 
+## Supaya gerakan tidak aneh
+
+- Untuk berpindah pakai `jalan_ke`, `rute`, atau `kejar`. `k.main("run")` saja tidak memindahkan badan, jadi mesin mengembalikannya ke `idle`.
+- Jangan diam lebih dari ±3 detik. Isi dengan reaksi (menoleh, ekspresi, `p.dekat`) atau pendekkan adegannya. Durasi panjang bukan tujuan.
+- `sit` dan `sleep` hanya kalau karakternya memang berada di atas kursi atau tempat tidur.
+- Mesin **tidak** mendeteksi tabrakan dengan perabot. Pilih titik `rute` di lantai kosong dan periksa hasil rendernya.
+- Sebelum `p.terpental` pada satu karakter, hentikan juga yang mengejarnya (`berhenti`).
+
 ## Supaya terasa seperti film
 
 - Potong antar kamera: bidikan lebar untuk gerak, `p.dekat` untuk reaksi wajah.
