@@ -42,7 +42,7 @@ func _pinggir_gelap() -> void:
 	sh.code = """shader_type canvas_item;
 void fragment() {
 	float d = length((UV - 0.5) * vec2(1.0, 0.85));
-	COLOR = vec4(0.008, 0.003, 0.012, smoothstep(0.38, 0.75, d) * 0.38);
+	COLOR = vec4(0.008, 0.003, 0.012, smoothstep(0.38, 0.75, d) * 0.24);
 }"""
 	var bahan := ShaderMaterial.new()
 	bahan.shader = sh
@@ -88,9 +88,11 @@ func tempat(nama: String) -> void:
 	e.background_color = Color(o.latar)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(o.isi[0])
-	e.ambient_light_energy = o.isi[1]
+	e.ambient_light_energy = o.isi[1] * 1.35
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.8
+	e.tonemap_exposure = 1.0
+	e.adjustment_enabled = true
+	e.adjustment_saturation = 1.08
 	if halus:
 		e.ssao_enabled = true
 		e.ssao_radius = 0.7
