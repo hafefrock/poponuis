@@ -14,6 +14,9 @@ func jalan(p) -> void:
 	nuis.main("sleep")
 	nuis.ekspresi("netral")
 	await p.tunggu(5.0)
+	# Beat komedi: Poponuis menyadari dirinya mengejar arah yang salah.
+	p.suara("hmm")
+	await p.tunggu(4.0)
 
 	tikus.ekspresi("licik")
 	tikus.main("sneak")
