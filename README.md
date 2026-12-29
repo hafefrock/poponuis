@@ -131,6 +131,7 @@ Aturan penting:
 | `k.ekspresi("marah")` | ganti wajah |
 | `k.posisi(x, z)` / `k.hadap(x, z)` | pindah / menghadap |
 | `k.jalan_ke(x, z, animasi, kecepatan)` | berjalan atau berlari; `await ....sampai` untuk menunggu |
+| `k.rute([Vector2(x, z), ...], kecepatan)` | lari melewati beberapa titik tanpa berhenti di tikungan |
 | `k.kejar(yang_dikejar, jarak, kecepatan)` | mengejar tepat di belakang, mengikuti jalur yang sama; berhenti dengan `jalan_ke` |
 | `k.ancang(detik, x, z)` | ancang-ancang kartun sebelum ngebut (lanjutkan dengan `jalan_ke`) |
 

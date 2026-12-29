@@ -20,6 +20,7 @@ var _ancang := 0.0
 var _rem := 0.0
 var _langkah_penuh := 0.0
 var _hasil_ukur := {}
+var _lanjut: Array = []   # titik berikutnya pada sebuah rute
 var _jejak: Array = []    # posisi yang baru dilewati, diikuti oleh pengejar
 var _buru = null          # karakter yang sedang dikejar
 var _jarak_buru := 1.3
@@ -65,6 +66,7 @@ func hadap(x: float, z: float) -> void:
 func jalan_ke(x: float, z: float, animasi := "walk", kecepatan := 1.6) -> RefCounted:
 	_ancang = 0.0
 	_buru = null
+	_lanjut.clear()
 	main(animasi, 0.15)
 	_tuju = Vector3(x, 0, z)
 	_kecepatan = kecepatan
@@ -75,6 +77,7 @@ func jalan_ke(x: float, z: float, animasi := "walk", kecepatan := 1.6) -> RefCou
 # Berhenti mengejar dengan jalan_ke atau berhenti.
 func kejar(yang_dikejar, jarak := 1.3, kecepatan := 5.5) -> void:
 	_tuju = null
+	_lanjut.clear()
 	_ancang = 0.0
 	_buru = yang_dikejar
 	_jarak_buru = jarak
@@ -94,6 +97,14 @@ func titik_jejak(jarak: float) -> Vector3:
 	# jalurnya belum cukup panjang: tepat di belakang punggungnya
 	return lalu - Vector3(sin(objek.rotation.y), 0, cos(objek.rotation.y)) * jarak
 
+# Berlari melewati beberapa titik [Vector2(x, z), ...] tanpa mengerem di tiap tikungan.
+# "await k.rute([...]).sampai" untuk menunggu sampai titik terakhir.
+func rute(titik: Array, kecepatan := 4.5, animasi := "run") -> RefCounted:
+	jalan_ke(titik[0].x, titik[0].y, animasi, kecepatan)
+	for i in range(1, titik.size()):
+		_lanjut.append(Vector3(titik[i].x, 0, titik[i].y))
+	return self
+
 # Ancang-ancang gaya kartun: badan mundur, kaki berputar di tempat. Lanjutkan dengan jalan_ke.
 func ancang(detik := 0.45, x := INF, z := INF) -> void:
 	if x != INF:
@@ -105,6 +116,7 @@ func ancang(detik := 0.45, x := INF, z := INF) -> void:
 	mengepul.emit(objek.position)
 
 func berhenti() -> void:
+	_lanjut.clear()
 	if _buru != null:
 		_buru = null
 		main("idle", 0.2)
@@ -164,8 +176,12 @@ func _gerak(delta: float) -> void:
 	elif _tuju != null:
 		var sisa: Vector3 = _tuju - objek.position
 		var jarak := sisa.length()
+		if jarak < 0.7 and not _lanjut.is_empty():   # tikungan: langsung ke titik berikutnya
+			_tuju = _lanjut.pop_front()
+			sisa = _tuju - objek.position
+			jarak = sisa.length()
 		var rem := _kecepatan * 5.0                                  # perlambatan
-		var mau := minf(_kecepatan, sqrt(2.0 * rem * jarak))
+		var mau := minf(_kecepatan, sqrt(2.0 * rem * jarak)) if _lanjut.is_empty() else _kecepatan
 		var ingin := sisa.normalized() * mau
 		_laju_gerak = _laju_gerak.move_toward(ingin, _kecepatan * 6.0 * delta)
 		if jarak <= maxf(0.05, _laju_gerak.length() * delta):
