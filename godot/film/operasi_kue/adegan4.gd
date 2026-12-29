@@ -8,7 +8,7 @@ func jalan(p) -> void:
 	var kucing = p.karakter("kucing", -6.0, 1.0)
 
 	p.kamera(Vector3(0.0, 3.2, 10.0), Vector3(-1.0, 1.1, 0.5))
-	p.suara("musikKejar", 59.0)
+	p.musik("kejar", 59.0)
 	tikus.ekspresi("licik")
 	tikus.main("run")
 	tikus.rute([Vector2(3.8, 1.8), Vector2(3.8, -1.8), Vector2(-3.8, -1.8), Vector2(-3.8, 1.8), Vector2(3.8, 1.8)], 4.5)

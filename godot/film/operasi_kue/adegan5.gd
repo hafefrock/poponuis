@@ -12,7 +12,7 @@ func jalan(p) -> void:
 	var kotak = Properti.buat_kotak(p, Vector3(0.0, 0.35, 0.0))
 
 	p.kamera(Vector3(0.0, 3.0, 9.5), Vector3(0.0, 1.2, 0.4))
-	p.suara("musikSantai", 58.0)
+	p.musik("santai", 58.0)
 	nuis.main("look")
 	nuis.ekspresi("sedih")
 	await p.tunggu(6.0)
@@ -45,7 +45,7 @@ func jalan(p) -> void:
 	kucing.main("run")
 	kucing.ekspresi("marah")
 	p.suara("meong")
-	p.suara("musikKejar", 18.0)
+	p.musik("kejar", 18.0)
 	tikus.main("run")
 	tikus.ekspresi("takut")
 	tikus.rute([Vector2(3.8, 1.8), Vector2(3.8, -1.8), Vector2(-3.8, -1.8), Vector2(-3.8, 1.8), Vector2(3.8, 1.8)], 4.8)

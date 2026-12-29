@@ -14,7 +14,7 @@ func jalan(p) -> void:
 			kue.position = tikus.objek.position + Vector3(0, 0.95, 0))
 
 	p.kamera(Vector3(-2.2, 2.4, 8.8), Vector3(-1.0, 1.0, 0.5))
-	p.suara("musikNgendap", 55.0)
+	p.musik("mengendap", 55.0)
 	nuis.main("sleep")
 	nuis.ekspresi("netral")
 	await p.tunggu(5.0)
@@ -54,7 +54,7 @@ func jalan(p) -> void:
 	await p.tunggu(0.6)
 
 	p.kamera(Vector3(-0.2, 3.0, 9.0), Vector3(-0.8, 1.1, 0.8), 1.0)
-	p.suara("musikKejar", 32.0)
+	p.musik("kejar", 32.0)
 	p.ikuti([tikus, nuis], 8.0, 2.8)
 	tikus.rute([Vector2(-5.8, 1.8), Vector2(-5.0, -1.2), Vector2(3.8, -1.0), Vector2(4.0, 2.0), Vector2(-3.5, 2.2)], 3.8)
 	nuis.kejar(tikus, 1.8, 4.4)

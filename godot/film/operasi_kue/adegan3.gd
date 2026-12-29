@@ -13,7 +13,7 @@ func jalan(p) -> void:
 		kue.position = tikus.objek.position + Vector3(0, 0.95, 0))
 
 	p.kamera(Vector3(-1.0, 3.0, 9.5), Vector3(-1.5, 1.1, 1.0))
-	p.suara("musikKejar", 58.0)
+	p.musik("kejar", 58.0)
 	tikus.main("carry")
 	tikus.ekspresi("senang")
 	await p.tunggu(4.0)

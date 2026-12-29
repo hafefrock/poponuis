@@ -11,7 +11,7 @@ func jalan(p) -> void:
 	var kue = Properti.buat_kue(p, Vector3(0.2, 1.05, 0.0))
 
 	p.kamera(Vector3(0.2, 3.1, 9.8), Vector3(0.0, 1.3, 0.2))
-	p.suara("musikSantai", 58.0)
+	p.musik("santai", 58.0)
 	nuis.ekspresi("senang")
 	nuis.main("happy")
 	await p.tunggu(6.0)
@@ -50,7 +50,7 @@ func jalan(p) -> void:
 	nuis.ekspresi("netral")
 	await p.tunggu(7.0)
 	nuis.main("sleep")
-	p.suara("musikSantai", 12.0)
+	p.musik("santai", 12.0)
 	await p.tunggu(8.0)
 
 	# Tikus mulai mendekat diam-diam.
