@@ -39,7 +39,7 @@ Poponuis bukan manusia: jangan diubah jadi manusia biasa (kulitnya tetap pink, b
 
 1. Ruangan dibuat dengan kode three.js (`Src/rumah/`), dan pakaian dipasang oleh `Src/karakter.js`.
 2. `godot/render.mjs` mengubah keduanya menjadi GLB, lalu Godot merender adegannya.
-3. Suara dibuat dengan kode (`Src/suara.js`), lalu digabung ke video.
+3. Efek suara (`Src/suara.js`) dan musik (`Src/musik.mjs`) dibuat dengan kode, lalu digabung ke video.
 
 ## Susunan folder
 
@@ -52,7 +52,8 @@ Poponuis bukan manusia: jangan diubah jadi manusia biasa (kulitnya tetap pink, b
     godot/render.mjs               mesin render
     Src/rumah/                     bentuk ruangan dan rumah
     Src/karakter.js, gaya.js       dipakai untuk memasang pakaian
-    Src/suara.js                   musik dan efek suara
+    Src/suara.js                   efek suara
+    Src/musik.mjs                  musik (alat musik sungguhan)
     karakter/                      model 3D (.glb) dan gambar sablon/motif
     render/package.json            alat yang dipasang sebelum render
     .github/workflows/render.yml   workflow "Film Godot"
@@ -87,7 +88,7 @@ func jalan(p) -> void:
 	var kucing = p.karakter("kucing", 1.0, 1.0)
 	p.kamera(Vector3(0, 2.6, 9), Vector3(0, 1.8, 0))  # posisi, titik yang dilihat
 
-	p.suara("musikNgendap", 3.0)
+	p.musik("mengendap", 3.0)
 	await nuis.jalan_ke(-1.0, 0.0, "sneak").sampai     # tunggu sampai tiba
 	nuis.ekspresi("kaget")
 	p.suara("gubrak")
@@ -162,7 +163,6 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 | Aksi | `tik pop syut siulJatuh boing gedebuk plak gubrak pecah langkah` |
 | Perasaan | `ding kaget bintang gagal hmm` |
 | Hewan | `cicit meong` |
-| Musik | `musikSantai musikNgendap musikKejar` (beri durasi) |
 
 ## Supaya terasa seperti film
 
@@ -171,21 +171,52 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 - Sebelum kabur atau mengejar, pakai `k.ancang`. Saat kejar-kejaran, pakai `k.kejar` (jangan beri pengejar tujuan sendiri) dan `p.ikuti`.
 - Putar badan, percepatan, pengereman, condong, dan debu sudah otomatis.
 
-## Musik dan suara per film
+## Musik
 
-**Tiap film boleh, dan sebaiknya, punya musik sendiri** yang mengikuti ceritanya. Tulis di
-`godot/film/<film>/suara.js`, lalu panggil namanya dengan `p.suara(...)` di adegan:
+Pakai ini untuk film baru. Bunyinya dari alat musik sungguhan (FluidSynth + SoundFont
+FluidR3_GM, lisensi MIT) yang notnya ditulis dengan kode di `Src/musik.mjs`:
+
+```gdscript
+p.musik("santai", 8.0)      # suasana, lama (detik)
+p.musik("kejar", 6.0, 1)    # angka ketiga: variasi nada dasar (0-3)
+```
+
+| Suasana | Isi |
+|---|---|
+| `santai` | waltz piano, seruling, biola |
+| `mengendap` | petikan senar, klarinet, tuba |
+| `kejar` | drum, bass, terompet, xilofon, horn |
+| `kalah` | trombon "wah-wah" (±3,5 detik) |
+| `menang` | terompet dan lonceng (±2,5 detik) |
+
+Musik berikutnya otomatis memotong yang sebelumnya, dan musik mengecil saat ada efek suara.
+
+**Cerita butuh musik lain?** Tulis suasana baru di `godot/film/<film>/musik.mjs`:
+
+```js
+export default ({ main, drum, akor, lagu }) => ({
+  sedih: (s, durasi, geser) => {   // s = detik mulai
+    lagu(s, 0.4, 'A4 - - G4 F4 - E4 - - -', 3, 80, geser);   // saluran 3 = klarinet
+    for (const x of akor('Am', 3)) main(s, 8, x + geser, durasi, 50);   // 8 = biola gesek
+  },
+});
+```
+
+Nomor saluran dan alatnya ada di `SALURAN` di `Src/musik.mjs`. Di komputer sendiri perlu
+`sudo apt-get install fluidsynth fluid-soundfont-gm`; di GitHub dipasang otomatis.
+
+## Efek suara per film
+
+Efek khusus satu film ditulis di `godot/film/<film>/suara.js`, lalu dipanggil dengan `p.suara(...)`:
 
 ```js
 export default ({ nada, desis, acak }) => ({
-  musikTegang: (ctx, keluar, t, durasi) => { /* nada(ctx, keluar, { f, t, d, jenis, vol }) */ },
   bunyiUfo: (ctx, keluar, t) => nada(ctx, keluar, { f: 300, f2: 900, t, d: 0.6, vol: 0.2 }),
 });
 ```
 
-- Nama yang diawali `musik` masuk jalur musik (mengecil saat ada efek).
 - Suara umum (tabel di atas) dipakai bersama; nadanya otomatis sedikit berbeda tiap kali.
-- Contoh lengkap: `godot/film/keju/suara.js` (waltz santai, petikan mengendap, musik kejar dengan drum, trombon kalah).
+- Contoh: `godot/film/keju/suara.js`.
 
 ## Render di GitHub
 

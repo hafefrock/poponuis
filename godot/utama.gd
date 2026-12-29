@@ -13,6 +13,7 @@ var waktu := 0.0
 var halus := false          # true kalau renderer Forward+ (bayangan lembut)
 var daftar_karakter: Array = []
 var daftar_suara: Array = []
+var daftar_musik: Array = []
 var _tunggu: Array = []     # [sisa detik, sinyal]
 var _kamera = null          # gerak kamera yang sedang berjalan
 var _ikut = null            # kamera sedang mengikuti karakter
@@ -57,7 +58,7 @@ func _jalankan(adegan: Object) -> void:
 	await adegan.jalan(self)
 	if _file_suara != "":
 		var f := FileAccess.open(_file_suara, FileAccess.WRITE)
-		f.store_string(JSON.stringify({"lama": waktu, "suara": daftar_suara}))
+		f.store_string(JSON.stringify({"lama": waktu, "suara": daftar_suara, "musik": daftar_musik}))
 		f.close()
 	get_tree().quit()
 
@@ -176,6 +177,10 @@ func suara(nama: String, durasi := 0.0) -> void:
 	if durasi > 0.0:
 		s["durasi"] = durasi
 	daftar_suara.append(s)
+
+# Musik dengan alat sungguhan (Src/musik.mjs): santai mengendap kejar kalah menang
+func musik(nama: String, durasi: float, variasi := 0) -> void:
+	daftar_musik.append({"nama": nama, "t": waktu, "durasi": durasi, "variasi": variasi})
 
 # await p.tunggu(detik)
 func tunggu(detik: float) -> Signal:

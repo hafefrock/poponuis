@@ -7,7 +7,9 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { dirname, join, extname, normalize, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync } from 'node:fs';
+import { buatMidi } from '../Src/musik.mjs';
 
 const PROYEK = dirname(fileURLToPath(import.meta.url));
 const AKAR = join(PROYEK, '..');
@@ -34,6 +36,17 @@ const server = createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const avi = resolve(hasil + '.avi'), wav = resolve(hasil + '.wav'), catatan = resolve(hasil + '.json');
+const midi = resolve(hasil + '.mid'), iringan = resolve(hasil + '.musik.wav');
+
+// FluidSynth dan SoundFont hanya perlu kalau adegan memakai p.musik()
+const SF2 = process.env.SOUNDFONT ?? '/usr/share/sounds/sf2/FluidR3_GM.sf2';
+function siapkanMusik() {
+  const ada = () => { try { execFileSync('fluidsynth', ['--version'], { stdio: 'ignore' }); return existsSync(SF2); } catch { return false; } };
+  if (ada()) return;
+  if (!process.env.CI) throw new Error('Pasang dulu: sudo apt-get install fluidsynth fluid-soundfont-gm');
+  execFileSync('sudo', ['apt-get', 'update', '-qq'], { stdio: 'inherit' });
+  execFileSync('sudo', ['apt-get', 'install', '-y', '-qq', 'fluidsynth', 'fluid-soundfont-gm'], { stdio: 'inherit' });
+}
 try {
   const page = await browser.newPage();
   const galat = [];
@@ -86,7 +99,7 @@ try {
   execFileSync(program, arg, { stdio: 'inherit' });
 
   // 3. Suara dibuat dengan kode (Src/suara.js) lalu digabung
-  const { lama, suara } = JSON.parse(await readFile(catatan, 'utf8'));
+  const { lama, suara, musik = [] } = JSON.parse(await readFile(catatan, 'utf8'));
   const punya = await readFile(join(PROYEK, 'film', film, 'suara.js')).then(() => true, () => false);
   const b64 = await page.evaluate(async ([lama, suara, khusus]) => {
     const alat = await import('/Src/suara.js');
@@ -104,9 +117,25 @@ try {
   }, [lama, suara, punya ? `/godot/film/${film}/suara.js` : null]);
   if (galat.length) throw new Error(galat.join('\n'));
   await writeFile(wav, Buffer.from(b64, 'base64'));
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', avi, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', hasil], { stdio: 'inherit' });
+  let masukan = ['-i', avi, '-i', wav], peta = ['-map', '0:v', '-map', '1:a'];
+  if (musik.length) {
+    siapkanMusik();
+    const berkas = join(PROYEK, 'film', film, 'musik.mjs');
+    const khusus = existsSync(berkas) ? (await import(pathToFileURL(berkas))).default : null;
+    await writeFile(midi, buatMidi(musik, khusus));
+    execFileSync('fluidsynth', ['-ni', '-g', '0.6', '-r', '48000', '-o', 'synth.reverb.room-size=0.6', '-o', 'synth.reverb.damp=0.3',
+      '-o', 'synth.reverb.level=0.7', '-o', 'synth.polyphony=512', '-F', iringan, SF2, midi], { stdio: 'ignore' });
+    masukan.push('-i', iringan);
+    // musik dirapikan, lalu otomatis mengecil setiap ada efek suara
+    peta = ['-filter_complex',
+      '[2:a]highpass=f=35,equalizer=f=300:t=q:w=1:g=-2,treble=g=2,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=200,loudnorm=I=-18:TP=-2,aresample=48000[m];'
+      + '[1:a]asplit[e][pemicu];[m][pemicu]sidechaincompress=threshold=0.05:ratio=3:attack=20:release=350[m2];'
+      + '[e][m2]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=false[a]',
+      '-map', '0:v', '-map', '[a]'];
+  }
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...masukan, ...peta, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', hasil], { stdio: 'inherit' });
   console.log(`Selesai: ${hasil} (${lama.toFixed(1)} detik)`);
 } finally {
   await browser.close(); server.close();
-  for (const f of [avi, wav, catatan]) await rm(f, { force: true });
+  for (const f of [avi, wav, catatan, midi, iringan]) await rm(f, { force: true });
 }

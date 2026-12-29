@@ -11,7 +11,7 @@ func jalan(p) -> void:
 
 	orang.hadap(0, 6)
 	orang.ekspresi("kaget")
-	p.suara("musikKejar", 5.0)
+	p.musik("kejar", 5.0)
 	tikus.ekspresi("tertawa")
 	kucing.ekspresi("marah")
 	tikus.jalan_ke(6.0, 1.9, "run", 3.0)
