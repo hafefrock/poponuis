@@ -173,7 +173,8 @@ func keju(x := 0.0, y := 0.0, z := 0.0, besar := 1.0) -> Node3D:
 	add_child(bentuk)
 	return bentuk
 
-# Bunyi dari Src/suara.js: tik pop ding boing kaget syut siulJatuh gedebuk plak gubrak pecah bintang cicit meong hmm langkah gagal musikSantai musikNgendap musikKejar
+# Bunyi dari Src/suara.js: tik pop ding boing kaget syut siulJatuh gedebuk plak gubrak pecah bintang cicit meong hmm langkah gagal
+# Ini hanya EFEK suara. Untuk musik pakai musik() di bawah, jangan suara("musik...").
 func suara(nama: String, durasi := 0.0) -> void:
 	var s := {"nama": nama, "t": waktu}
 	if durasi > 0.0:
