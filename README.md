@@ -222,7 +222,7 @@ export default ({ nada, desis, acak }) => ({
 
 - **Otomatis:** setiap perubahan di `godot/` yang masuk `main`. Yang dirender adalah film yang berubah, atau `kejar`.
 - **Manual:** tab **Actions** → **Film Godot** → **Run workflow** → tulis nama folder film.
-- Adegan dirender satu per satu lalu digabung. Kalau satu gagal, berikutnya tidak dijalankan.
+- Semua adegan dirender **bersamaan** (paling banyak 20 sekaligus), lalu digabung. Kalau satu gagal, yang lain tetap jalan; tekan **Re-run failed jobs**. Satu adegan paling lama ±1,5 menit film.
 - Hasil diunduh di bagian **Artifacts**: `film-<nama>` (utuh) atau `adegan-001`, dan seterusnya.
 - Perkiraan waktu: 1 menit film ± 2 jam.
 
