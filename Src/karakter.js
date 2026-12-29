@@ -370,7 +370,7 @@ export class Panggung {
   // Aktifkan suara (browser hanya mengizinkan setelah layar diketuk)
   aktifkanSuara() { this.audio = new AudioContext(); }
 
-  // Bunyikan efek: tik, ding, boing, kaget, syut, gubrak, bintang, cicit, gagal, musikNgendap, musikKejar
+  // Bunyikan efek: tik, ding, boing, kaget, syut, gubrak, bintang, cicit, gagal
   suara(nama, durasi) {
     this.daftarSuara.push({ nama, t: this.waktu, durasi });
     if (this.audio) bunyi(this.audio, this.audio.destination, nama, this.audio.currentTime, durasi);

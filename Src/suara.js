@@ -1,4 +1,4 @@
-// Musik dan efek suara komedi, dibuat dengan kode (WebAudio).
+// Efek suara komedi, dibuat dengan kode (WebAudio). Musik ada di Src/musik.mjs.
 
 export function acak(benih = 7) { let a = benih; return () => { a = (a * 16807) % 2147483647; return a / 2147483647 * 2 - 1; }; }
 
@@ -53,9 +53,6 @@ const EFEK = {
   hmm: (c, k, t) => { nada(c, k, { f: 170, f2: 150, t, d: 0.25, jenis: 'sawtooth', vol: 0.16, serang: 0.05, saring: 500 }); nada(c, k, { f: 160, f2: 250, t: t + 0.3, d: 0.35, jenis: 'sawtooth', vol: 0.16, serang: 0.05, saring: 600 }); },
   langkah: (c, k, t, d = 1) => { for (let i = 0; i * 0.13 < d; i++) desis(c, k, { t: t + i * 0.13, d: 0.05, f: i % 2 ? 900 : 700, vol: 0.3, benih: 3 + i }); },
   gagal: (c, k, t) => [233, 220, 208, 165].forEach((f, i) => nada(c, k, { f, f2: i === 3 ? 120 : f, t: t + i * 0.28, d: i === 3 ? 0.8 : 0.26, jenis: 'sawtooth', vol: 0.14, serang: 0.05, saring: 1100, getar: i === 3 ? 8 : 0 })),
-  musikSantai: (c, k, t, d = 4) => { const n = [523, 659, 784, 659, 587, 698, 880, 698]; for (let i = 0; i * 0.3 < d; i++) { nada(c, k, { f: n[i % n.length], t: t + i * 0.3, d: 0.26, jenis: 'triangle', vol: 0.09 }); if (i % 2 === 0) nada(c, k, { f: i % 8 < 4 ? 131 : 147, t: t + i * 0.3, d: 0.4, vol: 0.2 }); } },
-  musikNgendap: (c, k, t, d = 4) => { const n = [147, 175, 196, 208, 196, 175]; for (let i = 0; i * 0.36 < d; i++) { nada(c, k, { f: n[i % n.length], t: t + i * 0.36, d: 0.2, jenis: 'triangle', vol: 0.22 }); nada(c, k, { f: n[i % n.length] * 4, t: t + i * 0.36, d: 0.05, vol: 0.03 }); } },
-  musikKejar: (c, k, t, d = 2) => { const n = [392, 494, 587, 659, 698, 659, 587, 494]; for (let i = 0; i * 0.11 < d; i++) { nada(c, k, { f: n[i % n.length], t: t + i * 0.11, d: 0.1, jenis: 'square', vol: 0.07, saring: 3000 }); if (i % 2 === 0) nada(c, k, { f: i % 4 ? 147 : 98, t: t + i * 0.11, d: 0.12, jenis: 'triangle', vol: 0.22 }); else desis(c, k, { t: t + i * 0.11, d: 0.04, f: 7000, vol: 0.12, jenis: 'highpass' }); } },
 };
 
 export const NAMA_SUARA = Object.keys(EFEK);
@@ -63,7 +60,7 @@ export const NAMA_SUARA = Object.keys(EFEK);
 // khusus = suara milik satu film (godot/film/<film>/suara.js); namanya boleh menimpa suara umum.
 export function bunyi(ctx, keluar, nama, t, durasi, khusus = {}) {
   const buat = khusus[nama] ?? EFEK[nama];
-  if (!buat) throw new Error(`Suara "${nama}" tidak ada`);
+  if (!buat) throw new Error(`Suara "${nama}" tidak ada` + (nama.startsWith('musik') ? '. Untuk musik pakai p.musik("santai" / "mengendap" / "kejar", lama)' : ''));
   return buat(ctx, keluar, t, durasi);
 }
 
