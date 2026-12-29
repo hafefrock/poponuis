@@ -164,6 +164,13 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 | Perasaan | `ding kaget bintang gagal hmm` |
 | Hewan | `cicit meong` |
 
+## Animasi Poponuis
+
+`idle walk run sneak talk` milik Poponuis (semua setelan) memakai gerak buatan animator dari
+[Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) karya
+Quaternius (CC0), disimpan di `Src/animasi/` dan dipasang otomatis oleh `godot/mocap.gd`.
+Animasi lain, serta kucing dan tikus, masih buatan sendiri. Cara memanggilnya tidak berubah.
+
 ## Supaya gerakan tidak aneh
 
 - Untuk berpindah pakai `jalan_ke`, `rute`, atau `kejar`. `k.main("run")` saja tidak memindahkan badan, jadi mesin mengembalikannya ke `idle`.

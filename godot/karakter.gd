@@ -34,9 +34,42 @@ func _init(node: Node3D) -> void:
 	objek = node
 	ukuran_dasar = node.scale
 	anim = node.find_children("*", "AnimationPlayer", true, false)[0]
+	_lengkapi_animasi()
 	for m in node.find_children("*", "MeshInstance3D", true, false):
 		if m.find_blend_shape_by_name("kaget") >= 0:
 			wajah.append(m)
+
+# Tiap animasi harus mengatur semua tulang yang pernah digerakkan animasi lain. Kalau tidak,
+# tulang itu tertinggal di pose terakhir (misalnya kaki tetap melangkah setelah berhenti).
+func _lengkapi_animasi() -> void:
+	var akar: Node = anim.get_node(anim.root_node)
+	var semua := {}   # [jalur, jenis] -> true
+	for nama in anim.get_animation_list():
+		var a := anim.get_animation(nama)
+		for i in a.get_track_count():
+			if a.track_get_type(i) in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+				semua[[a.track_get_path(i), a.track_get_type(i)]] = true
+	for nama in anim.get_animation_list():
+		var a := anim.get_animation(nama)
+		for kunci in semua:
+			var jalur: NodePath = kunci[0]
+			if a.find_track(jalur, kunci[1]) >= 0 or jalur.get_subname_count() == 0:
+				continue
+			var tulang := akar.get_node_or_null(NodePath(str(jalur).get_slice(":", 0))) as Skeleton3D
+			if tulang == null:
+				continue
+			var b := tulang.find_bone(jalur.get_subname(0))
+			if b < 0:
+				continue
+			var diam := tulang.get_bone_rest(b)
+			var i := a.add_track(kunci[1])
+			a.track_set_path(i, jalur)
+			if kunci[1] == Animation.TYPE_POSITION_3D:
+				a.position_track_insert_key(i, 0.0, diam.origin)
+			elif kunci[1] == Animation.TYPE_ROTATION_3D:
+				a.rotation_track_insert_key(i, 0.0, diam.basis.get_rotation_quaternion())
+			else:
+				a.scale_track_insert_key(i, 0.0, diam.basis.get_scale())
 
 # Ganti animasi: idle walk run sneak jump wave look talk point grab carry happy clap laugh sad shy surprised angry sit sleep
 func main(nama: String, halus := 0.3) -> void:

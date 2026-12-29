@@ -2,6 +2,7 @@
 #   godot --path godot ... -- <film> <adegan.gd> [suara.json]
 extends "res://efek.gd"
 
+const Mocap := preload("res://mocap.gd")
 const Karakter := preload("res://karakter.gd")
 const Tempat := preload("res://tempat.gd")
 const BATAS := 600.0   # pengaman: satu adegan paling lama 10 menit
@@ -138,6 +139,7 @@ func karakter(nama: String, x := 0.0, z := 0.0, pakaian := 0) -> RefCounted:
 				kartun.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 				kartun.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 				m.set_surface_override_material(i, kartun)
+	Mocap.pasang(node)
 	var k := Karakter.new(node)
 	k.posisi(x, z)
 	k.mengepul.connect(func(di): debu(di + Vector3(0, 0, 0.15), 0.13, 7, 0.5))
