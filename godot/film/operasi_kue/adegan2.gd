@@ -8,6 +8,10 @@ func jalan(p) -> void:
 	var nuis = p.karakter("poponuis", 2.0, 1.0, 1)
 	var tikus = p.karakter("tikus", -5.8, 1.8)
 	var kue = Properti.buat_kue(p, Vector3(0.0, 1.0, 0.0))
+	var status_kue := {"dibawa": false}
+	p.animasikan(58.0, func(_u, _d):
+		if status_kue.dibawa:
+			kue.position = tikus.objek.position + Vector3(0, 0.95, 0))
 
 	p.kamera(Vector3(-2.2, 2.4, 8.8), Vector3(-1.0, 1.0, 0.5))
 	p.suara("musikNgendap", 55.0)
@@ -31,7 +35,7 @@ func jalan(p) -> void:
 	p.suara("pop")
 	p.teks("DAPAT!", 1.2, Vector2(0.55, 0.25), 120)
 	await p.tunggu(2.0)
-	kue.position = Vector3(-1.3, 1.0, 0.3)
+	status_kue.dibawa = true
 	tikus.main("carry")
 	tikus.ekspresi("senang")
 	tikus.jalan_ke(-5.8, 1.8, "run", 3.4)
