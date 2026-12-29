@@ -31,6 +31,7 @@ func jalan(p) -> void:
 
 	# Kotak dibuka, tetapi tikus ternyata bersembunyi di dalamnya.
 	kotak.visible = false
+	kue.visible = false
 	tikus.posisi(0.0, 0.2)
 	tikus.main("surprised")
 	tikus.ekspresi("takut")
