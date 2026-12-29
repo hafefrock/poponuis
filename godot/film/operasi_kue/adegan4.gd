@@ -59,3 +59,6 @@ func jalan(p) -> void:
 	nuis.main("angry")
 	nuis.ekspresi("marah")
 	await p.tunggu(5.0)
+	# Jeda reaksi sebelum pengejaran terakhir.
+	p.teks("BELUM SELESAI!", 1.4, Vector2(0.5, 0.2), 100)
+	await p.tunggu(18.0)
