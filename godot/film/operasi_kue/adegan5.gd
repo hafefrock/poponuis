@@ -81,3 +81,5 @@ func jalan(p) -> void:
 	p.teks("BERSAMBUNG...?", 2.0, Vector2(0.5, 0.2), 105)
 	p.suara("gagal")
 	await p.tunggu(7.0)
+	# Tahan pose akhir agar punchline terbaca.
+	await p.tunggu(14.0)
