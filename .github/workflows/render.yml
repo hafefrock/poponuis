@@ -5,10 +5,10 @@ on:
     inputs:
       film:
         description: Nama folder film di godot/film/
-        default: kejar
+        default: operasi_kue
         required: true
   push:
-    branches: [main]
+    branches: [Dev]
     paths: ['godot/**', '.github/workflows/render.yml']
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
         run: |
           film="$FILM_INPUT"
           if [ -z "$film" ]; then film=$(git diff --name-only HEAD~1 HEAD -- 'godot/film/' | head -1 | cut -d/ -f3); fi
-          [ -n "$film" ] || film=kejar
+          [ -n "$film" ] || film=operasi_kue
           echo "film=$film" >> "$GITHUB_OUTPUT"
           echo "adegan=$(jq -c '[.adegan | to_entries[] | {nomor: (.key + 1 | tostring | if length < 3 then ("00" + .)[-3:] else . end), file: .value}]' "godot/film/$film/film.json")" >> "$GITHUB_OUTPUT"
 
