@@ -33,7 +33,6 @@ func jalan(p) -> void:
 	p.suara("syut")
 	await p.tunggu(10.0)
 
-	nuis melihat = null
 	nuis.main("surprised")
 	nuis.ekspresi("kaget")
 	p.suara("kaget")
@@ -66,3 +65,6 @@ func jalan(p) -> void:
 	kucing.main("run")
 	kucing.ekspresi("marah")
 	await p.tunggu(5.0)
+	# Mereka bersiap menyerbu lagi setelah salah paham.
+	p.teks("SATU TIM!", 1.2, Vector2(0.5, 0.2), 105)
+	await p.tunggu(12.0)
