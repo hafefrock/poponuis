@@ -164,12 +164,12 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 | Perasaan | `ding kaget bintang gagal hmm` |
 | Hewan | `cicit meong` |
 
-## Animasi Poponuis
+## Animasi badan
 
-`idle walk run sneak talk` milik Poponuis (semua setelan) memakai gerak buatan animator dari
+`idle walk run sneak talk` milik Poponuis (semua setelan), kucing, dan tikus memakai gerak buatan animator dari
 [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) karya
 Quaternius (CC0), disimpan di `Src/animasi/` dan dipasang otomatis oleh `godot/mocap.gd`.
-Animasi lain, serta kucing dan tikus, masih buatan sendiri. Cara memanggilnya tidak berubah.
+Animasi lain masih buatan sendiri, begitu juga ekor dan telinga hewan. Cara memanggilnya tidak berubah.
 
 ## Supaya gerakan tidak aneh
 

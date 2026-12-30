@@ -1,7 +1,7 @@
-# Memindahkan animasi buatan animator ke tulang karakter berbadan manusia (Poponuis).
+# Memindahkan animasi buatan animator ke tulang karakter: Poponuis, kucing, dan tikus.
 # Data gerak di Src/animasi/*.json diambil dari Universal Animation Library
 # karya Quaternius, lisensi CC0: https://quaternius.com/packs/universalanimationlibrary.html
-# Hewan (punya tulang telinga) tetap memakai animasi buatan kita.
+# Pada hewan, ekor dan telinga tetap memakai gerak buatan kita.
 extends RefCounted
 
 const PETA := ["Hips", "Spine", "Chest", "Neck", "Head", "UpperArm_L", "Forearm_L", "Hand_L", "UpperArm_R", "Forearm_R", "Hand_R",
@@ -26,7 +26,7 @@ static func _transform(v: Array, i := 0) -> Transform3D:
 	return Transform3D(Basis(Quaternion(v[i], v[i + 1], v[i + 2], v[i + 3]).normalized()), Vector3(v[i + 4], v[i + 5], v[i + 6]))
 
 static func pasang(node: Node3D) -> void:
-	var tujuan := _cari(node, "Skeleton3D").filter(func(t): return t.find_bone("Hips") >= 0 and t.find_bone("Ear_L_Base") < 0)
+	var tujuan := _cari(node, "Skeleton3D").filter(func(t): return t.find_bone("Hips") >= 0)
 	if tujuan.is_empty():
 		return
 	var ap: AnimationPlayer = _cari(node, "AnimationPlayer")[0]
@@ -54,10 +54,24 @@ static func pasang(node: Node3D) -> void:
 		for t in tujuan:
 			_tulis(a, t, str(akar_anim.get_path_to(t)), diam, rekam)
 		if pustaka.has_animation(nama):
+			# hewan: ekor dan telinga tetap memakai gerak buatan kita
+			if tujuan[0].find_bone("Ear_L_Base") >= 0:
+				_salin_sisa(a, pustaka.get_animation(nama))
 			pustaka.remove_animation(nama)
 		pustaka.add_animation(nama, a)
 	ap.remove_animation_library("")
 	ap.add_animation_library("", pustaka)
+
+static func _salin_sisa(a: Animation, lama: Animation) -> void:
+	var skala := a.length / lama.length
+	for i in lama.get_track_count():
+		var jalur := lama.track_get_path(i)
+		if jalur.get_subname_count() == 0 or str(jalur.get_subname(0)) in PETA:
+			continue
+		var baru := a.add_track(lama.track_get_type(i))
+		a.track_set_path(baru, jalur)
+		for k in lama.track_get_key_count(i):
+			a.track_insert_key(baru, lama.track_get_key_time(i, k) * skala, lama.track_get_key_value(i, k))
 
 static func _tulis(a: Animation, t: Skeleton3D, jalur: String, diam: Dictionary, rekam: Array) -> void:
 	var lurus := {}     # koreksi pose dasar per tulang
