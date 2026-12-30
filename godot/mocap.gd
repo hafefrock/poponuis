@@ -9,7 +9,8 @@ const PETA := ["Hips", "Spine", "Chest", "Neck", "Head", "UpperArm_L", "Forearm_
 # anak yang menentukan arah tulang, untuk menyamakan pose dasar (lengan T vs lengan turun)
 const ARAH := {"UpperArm_L": "Forearm_L", "Forearm_L": "Hand_L", "UpperArm_R": "Forearm_R", "Forearm_R": "Hand_R",
 	"Thigh_L": "Shin_L", "Shin_L": "Foot_L", "Thigh_R": "Shin_R", "Shin_R": "Foot_R"}
-const GANTI := ["idle", "walk", "run", "sneak", "talk"]
+const GANTI := ["idle", "walk", "run", "sneak", "talk",
+	"lompat", "kena", "jatuh", "guling", "sprint", "joget", "dorong", "duduk"]
 const FPS := 30.0
 
 static func _cari(akar: Node, jenis: String) -> Array:
@@ -52,11 +53,11 @@ static func pasang(node: Node3D) -> void:
 			pose["_hips"] = Vector3(baris[h], baris[h + 1], baris[h + 2])
 			rekam.append(pose)
 		for t in tujuan:
-			_tulis(a, t, str(akar_anim.get_path_to(t)), diam, rekam)
+			_tulis(a, t, str(akar_anim.get_path_to(t)), diam, rekam, float(data.get("fps", FPS)))
+		# hewan: ekor dan telinga tetap memakai gerak buatan kita
+		if tujuan[0].find_bone("Ear_L_Base") >= 0:
+			_salin_sisa(a, pustaka.get_animation(nama if pustaka.has_animation(nama) else "idle"))
 		if pustaka.has_animation(nama):
-			# hewan: ekor dan telinga tetap memakai gerak buatan kita
-			if tujuan[0].find_bone("Ear_L_Base") >= 0:
-				_salin_sisa(a, pustaka.get_animation(nama))
 			pustaka.remove_animation(nama)
 		pustaka.add_animation(nama, a)
 	ap.remove_animation_library("")
@@ -73,7 +74,7 @@ static func _salin_sisa(a: Animation, lama: Animation) -> void:
 		for k in lama.track_get_key_count(i):
 			a.track_insert_key(baru, lama.track_get_key_time(i, k) * skala, lama.track_get_key_value(i, k))
 
-static func _tulis(a: Animation, t: Skeleton3D, jalur: String, diam: Dictionary, rekam: Array) -> void:
+static func _tulis(a: Animation, t: Skeleton3D, jalur: String, diam: Dictionary, rekam: Array, fps: float) -> void:
 	var lurus := {}     # koreksi pose dasar per tulang
 	for tulang in ARAH:
 		var i := t.find_bone(tulang)
@@ -97,7 +98,7 @@ static func _tulis(a: Animation, t: Skeleton3D, jalur: String, diam: Dictionary,
 	a.track_set_path(trek_hips, jalur + ":Hips")
 
 	for f in rekam.size():
-		var waktu := minf(a.length, f / FPS)
+		var waktu := minf(a.length, f / fps)
 		var dunia := {}   # arah putar tiap tulang tujuan dalam ruang kerangka
 		for i in t.get_bone_count():
 			var nama := t.get_bone_name(i)

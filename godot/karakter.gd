@@ -2,7 +2,7 @@
 extends RefCounted
 
 const EKSPRESI := ["netral", "senang", "tertawa", "kaget", "marah", "sedih", "takut", "licik"]
-const SEKALI := ["jump", "surprised"]   # animasi yang tidak diulang
+const SEKALI := ["jump", "surprised", "lompat", "kena", "jatuh", "guling"]   # animasi yang tidak diulang
 
 var objek: Node3D
 var anim: AnimationPlayer
@@ -28,6 +28,14 @@ var _posisi_lalu := Vector3.ZERO
 var _diam := 0.0          # sudah berapa lama tidak berpindah
 var _buru_berhenti := false   # pengejar sedang menunggu karena yang dikejar diam
 signal sampai
+var jalur = null          # peta perabot ruangan (jalur.gd); null = jalan lurus saja
+var jari_badan := 0.4
+var bebas := false        # true: abaikan perabot (misalnya sengaja melompati meja)
+
+func _cari_jalan(dari: Vector3, ke: Vector3) -> Array:
+	if jalur == null or bebas:
+		return [ke]
+	return jalur.cari(dari, ke, jari_badan)
 signal mengepul(di: Vector3)
 
 func _init(node: Node3D) -> void:
@@ -105,7 +113,9 @@ func jalan_ke(x: float, z: float, animasi := "walk", kecepatan := 1.6) -> RefCou
 	_buru = null
 	_lanjut.clear()
 	main(animasi, 0.15)
-	_tuju = Vector3(x, 0, z)
+	var titik := _cari_jalan(objek.position, Vector3(x, 0, z))
+	_tuju = titik[0]
+	_lanjut.assign(titik.slice(1))
 	_kecepatan = kecepatan
 	_langkah_penuh = _ukur_langkah(animasi)
 	return self
@@ -139,7 +149,8 @@ func titik_jejak(jarak: float) -> Vector3:
 func rute(titik: Array, kecepatan := 4.5, animasi := "run") -> RefCounted:
 	jalan_ke(titik[0].x, titik[0].y, animasi, kecepatan)
 	for i in range(1, titik.size()):
-		_lanjut.append(Vector3(titik[i].x, 0, titik[i].y))
+		var dari: Vector3 = _tuju if _lanjut.is_empty() else _lanjut.back()
+		_lanjut.append_array(_cari_jalan(dari, Vector3(titik[i].x, 0, titik[i].y)))
 	return self
 
 # Ancang-ancang gaya kartun: badan mundur, kaki berputar di tempat. Lanjutkan dengan jalan_ke.
@@ -207,7 +218,7 @@ func _gerak(delta: float) -> void:
 		var cepat := _laju_gerak.length()
 		if cepat > 0.3:
 			_arah = atan2(_laju_gerak.x, _laju_gerak.z)
-		if _langkah_penuh > 0.05 and _gerakan == "run":
+		if _langkah_penuh > 0.05 and _gerakan in ["run", "sprint"]:
 			anim.speed_scale = clampf(cepat / _langkah_penuh, 0.6, 2.4)
 		condong = clampf(cepat * 0.05, 0.0, 0.26)
 	elif _tuju != null:
@@ -255,7 +266,7 @@ func _jangan_lari_di_tempat(delta: float) -> void:
 			main("run", 0.12)
 		return
 	_diam += delta
-	if _diam > 0.25 and _tuju == null and _gerakan in ["run", "walk", "sneak"]:
+	if _diam > 0.25 and _tuju == null and _gerakan in ["run", "walk", "sneak", "sprint"]:
 		main("idle", 0.2)
 		_buru_berhenti = _buru != null
 

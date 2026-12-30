@@ -171,12 +171,33 @@ Efek bisa ditunggu dengan `await`, atau dijalankan bersamaan tanpa `await`.
 Quaternius (CC0), disimpan di `Src/animasi/` dan dipasang otomatis oleh `godot/mocap.gd`.
 Animasi lain masih buatan sendiri, begitu juga ekor dan telinga hewan. Cara memanggilnya tidak berubah.
 
+## Gerakan tambahan
+
+`lompat kena jatuh guling joget dorong duduk` lewat `k.main("jatuh")`, untuk Poponuis, kucing, dan tikus.
+Lari kencang: `k.jalan_ke(x, z, "sprint", 5.0)`. `lompat kena jatuh guling` diputar sekali saja.
+`dorong` dan `duduk` hanya gerak badan; bendanya disiapkan sendiri.
+
+## Kamera film
+
+| Perintah | Hasil |
+|---|---|
+| `p.reaksi(k)` | potong ke wajah, menyentak maju (kaget, marah) |
+| `p.dua(a, b)` | dua karakter dalam satu bidikan |
+| `p.kejaran([dikejar, pengejar, ...])` | bidikan kejar-kejaran berganti sendiri, sampai `p.kamera` dipanggil |
+
+Kamera ini mencari posisi yang tidak terhalang tembok atau perabot. Tetap periksa hasilnya.
+
+## Perabot
+
+`jalan_ke` dan `rute` otomatis memutari perabot bawaan ruangan (`godot/jalur.gd`). Benda tambahan
+buatan film, `terpental`, dan lompatan tidak dihitung. Untuk sengaja menembus: `k.bebas = true`.
+
 ## Supaya gerakan tidak aneh
 
 - Untuk berpindah pakai `jalan_ke`, `rute`, atau `kejar`. `k.main("run")` saja tidak memindahkan badan, jadi mesin mengembalikannya ke `idle`.
 - Jangan diam lebih dari ±3 detik. Isi dengan reaksi (menoleh, ekspresi, `p.dekat`) atau pendekkan adegannya. Durasi panjang bukan tujuan.
 - `sit` dan `sleep` hanya kalau karakternya memang berada di atas kursi atau tempat tidur.
-- Mesin **tidak** mendeteksi tabrakan dengan perabot. Pilih titik `rute` di lantai kosong dan periksa hasil rendernya.
+- Titik tujuan di dalam perabot digeser ke lantai kosong terdekat; tetap periksa hasil rendernya.
 - Sebelum `p.terpental` pada satu karakter, hentikan juga yang mengejarnya (`berhenti`).
 
 ## Supaya terasa seperti film

@@ -2,6 +2,7 @@
 #   godot --path godot ... -- <film> <adegan.gd> [suara.json]
 extends "res://efek.gd"
 
+const Jalur := preload("res://jalur.gd")
 const Mocap := preload("res://mocap.gd")
 const Karakter := preload("res://karakter.gd")
 const Tempat := preload("res://tempat.gd")
@@ -76,6 +77,9 @@ func _muat(jalur: String) -> Node3D:
 	return node
 
 # Bangun ruangan: ruangTamu, dapur, kamar, halaman
+var jalur = null
+var _tembok: TriangleMesh = null   # bentuk ruangan, untuk memeriksa pandangan kamera
+
 func tempat(nama: String) -> void:
 	var o: Dictionary = Tempat.DAFTAR[nama]
 	var ruang := _muat(nama + ".glb")
@@ -83,6 +87,11 @@ func tempat(nama: String) -> void:
 		var u: Vector3 = m.get_aabb().size
 		if max(u.x, max(u.y, u.z)) > 13.0:   # dinding, lantai, plafon tidak membuat bayangan
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	jalur = Jalur.new(ruang)
+	_tembok = _bentuk_ruang(ruang)
+	for k in daftar_karakter:
+		k.jalur = jalur
 
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -141,6 +150,8 @@ func karakter(nama: String, x := 0.0, z := 0.0, pakaian := 0) -> RefCounted:
 				m.set_surface_override_material(i, kartun)
 	Mocap.pasang(node)
 	var k := Karakter.new(node)
+	k.jalur = jalur
+	k.jari_badan = {"tikus": 0.24, "kucing": 0.32}.get(nama, 0.42)
 	k.posisi(x, z)
 	k.mengepul.connect(func(di): debu(di + Vector3(0, 0, 0.15), 0.13, 7, 0.5))
 	k.main("idle")
@@ -218,8 +229,113 @@ func dekat(k, jarak := 3.0, samping := 0.5) -> void:
 	var titik: Vector3 = Vector3(k.objek.position.x, tinggi, k.objek.position.z)
 	var dari: Vector3 = titik + muka * jarak + sisi * samping + Vector3(0, 0.15, 0)
 	dari.z = minf(dari.z, 9.6)
+	dari = _aman(dari, titik)
 	kamera(dari, titik)
 	kamera(dari.lerp(titik, 0.1), titik, 2.5)     # maju pelan supaya hidup
+
+func _bentuk_ruang(ruang: Node3D) -> TriangleMesh:
+	var titik := PackedVector3Array()
+	for m in ruang.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree():
+			continue
+		var t: Transform3D = m.global_transform
+		for v in m.mesh.get_faces():
+			titik.append(t * v)
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = titik
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	return mesh.generate_triangle_mesh()
+
+# Kalau pandangan ke "titik" terhalang tembok atau perabot, cari posisi lain: agak lebih
+# dekat dan/atau lebih tinggi. Kamera tidak pernah dibiarkan menempel pada penghalang.
+func _aman(dari: Vector3, titik: Vector3) -> Vector3:
+	if _tembok == null:
+		return dari
+	var batas := minf(3.0, dari.distance_to(titik) * 0.9)   # bidikan dekat memang dekat
+	for maju in [1.0, 0.8, 0.65]:
+		for naik in [0.0, 1.0, 2.0, 3.0]:
+			var coba: Vector3 = titik.lerp(dari, maju) + Vector3(0, naik, 0)
+			if _lega(coba, titik, batas):
+				return coba
+	return titik + Vector3(0, 3.4, 3.2)    # cadangan: dari atas
+
+# Terlihat jelas sampai ke badan bagian bawah, dan tidak terlalu dekat
+func _lega(dari: Vector3, titik: Vector3, batas: float) -> bool:
+	if dari.distance_to(titik) < batas:
+		return false
+	for sasaran in [titik, titik - Vector3(0, 0.6, 0)]:
+		if not _tembok.intersect_segment(sasaran, dari).is_empty():
+			return false
+	return true
+
+# Kamera tetap di dalam ruangan
+func _dalam(v: Vector3) -> Vector3:
+	return Vector3(clampf(v.x, -9.4, 9.4), maxf(v.y, 0.5), clampf(v.z, -3.0, 9.6))
+
+# Reaksi kaget/marah: potong ke wajah, lalu kamera menyentak maju dan bergetar sedikit
+func reaksi(k, jarak := 3.2, samping := 0.6) -> void:
+	dekat(k, jarak, samping)
+	var titik: Vector3 = lihat
+	var dari: Vector3 = _posisi
+	kamera(dari, titik)
+	kamera(dari.lerp(titik, 0.24), titik, 0.16)
+	getar(0.05, 0.3)
+
+# Dua karakter dalam satu bidikan, jaraknya menyesuaikan
+func dua(a, b, detik := 0.0, tinggi := 2.0) -> void:
+	var tengah: Vector3 = (a.objek.position + b.objek.position) * 0.5
+	var lebar: float = a.objek.position.distance_to(b.objek.position)
+	var titik := Vector3(tengah.x, 1.0, tengah.z)
+	var jauh := maxf(4.6, lebar * 1.15 + 2.6)
+	var dari := _aman(_dalam(Vector3(tengah.x * 0.85, tinggi, tengah.z + jauh)), titik)
+	kamera(dari, titik, detik)
+
+# Kejar-kejaran: bidikan berganti sendiri (lebar, rendah dari samping, dari depan).
+# Pemimpin (yang dikejar) ditulis pertama. Berhenti saat p.kamera dipanggil lagi.
+func kejaran(karakter: Array, ganti_tiap := 2.0) -> void:
+	_kamera = null
+	_ikut = {"k": karakter, "gaya": 0, "sisa": ganti_tiap, "tiap": ganti_tiap, "potong": true}
+
+func _bidikan_kejaran(delta: float) -> void:
+	_ikut.sisa -= delta
+	if _ikut.sisa <= 0.0:
+		_ikut.sisa = _ikut.tiap
+		_ikut.gaya = (_ikut.gaya + 1) % 3
+		_ikut.potong = true
+	var semua: Array = _ikut.k
+	var kiri := INF
+	var kanan := -INF
+	var tengah := Vector3.ZERO
+	for k in semua:
+		tengah += k.objek.position
+		kiri = minf(kiri, k.objek.position.x)
+		kanan = maxf(kanan, k.objek.position.x)
+	tengah /= semua.size()
+	var lebar := kanan - kiri
+	var pemimpin = semua[0]
+	var arah := Vector3(sin(pemimpin._arah), 0, cos(pemimpin._arah))
+	var dari: Vector3
+	var titik := Vector3(tengah.x, 1.0, tengah.z)
+	match _ikut.gaya:
+		0:   # lebar dari atas
+			dari = Vector3(tengah.x * 0.7, 3.2, tengah.z + maxf(7.0, lebar * 1.2 + 3.0))
+		1:   # rendah dari samping, sedikit mendahului
+			dari = Vector3(tengah.x + arah.x * 0.8, 1.0, tengah.z + maxf(6.2, lebar * 1.05 + 2.8))
+			titik.y = 1.4
+			titik.x += arah.x * 0.6
+		2:   # dari depan pemimpin
+			var p: Vector3 = pemimpin.objek.position
+			dari = p + arah * 3.6 + Vector3(0, 1.5, 2.6)
+			titik = Vector3(p.x, 0.9, p.z).lerp(titik, 0.45)
+			if _dalam(dari).distance_to(p) < 3.2:   # mentok dinding: pakai bidikan lebar
+				dari = Vector3(tengah.x * 0.7, 3.2, tengah.z + 7.5)
+	dari = _aman(_dalam(dari), titik)
+	var h := 1.0 if _ikut.potong else minf(1.0, delta * 5.0)
+	_ikut.potong = false
+	_posisi = _posisi.lerp(dari, h)
+	lihat = lihat.lerp(titik, h)
 
 # Kamera mengikuti satu atau beberapa karakter, sampai p.kamera dipanggil lagi.
 func ikuti(karakter: Array, jarak := 7.5, tinggi := 2.6) -> void:
@@ -251,7 +367,10 @@ func _process(delta: float) -> void:
 		if _kamera.t >= _kamera.d:
 			_kamera = null
 	if _ikut != null:
-		_ikuti_karakter(delta)
+		if _ikut.has("gaya"):
+			_bidikan_kejaran(delta)
+		else:
+			_ikuti_karakter(delta)
 	_jalankan_efek(delta)
 	kamera_obj.position = _posisi
 	kamera_obj.look_at(lihat)
