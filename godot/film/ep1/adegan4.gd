@@ -30,13 +30,10 @@ func jalan(p) -> void:
 	# AH... AH...
 	p.kamera(Vector3(-0.4, 1.9, 5.8), Vector3(0.6, 1.3, 1.9))
 	tikus.ekspresi("kaget")
-	p.teks("AH...", 0.7, Vector2(0.68, 0.2), 80, Color("ffffff"))
 	p.melar(tikus, 0.6, 0.15)
 	await p.tunggu(0.9)
-	p.teks("AH...", 0.7, Vector2(0.4, 0.17), 100, Color("ffffff"))
 	p.melar(tikus, 0.6, 0.25)
 	await p.tunggu(0.9)
-	p.teks("ACHOO!", 1.1, Vector2(0.5, 0.18), 150)
 	p.suara("plak")
 	p.suara("syut")
 	p.getar(0.16, 0.45)
@@ -85,7 +82,6 @@ func jalan(p) -> void:
 
 	p.musik("kalah", 2.8)
 	p.kamera(Vector3(0.1, 2.1, 5.6), Vector3(0, 1.3, 1.6), 1.0)
-	p.teks("TO BE CONTINUED...", 2.8, Vector2(0.5, 0.2), 58)
 	await p.tunggu(2.8)
 
 # Kelopak lepas, beterbangan lalu jatuh ke lantai

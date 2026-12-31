@@ -188,6 +188,11 @@ Lari kencang: `k.jalan_ke(x, z, "sprint", 5.0)`. `lompat kena jatuh guling` dipu
 
 Kamera ini mencari posisi yang tidak terhalang tembok atau perabot. Tetap periksa hasilnya.
 
+## Teks di layar
+
+Pembuat film merasa teks di layar mengganggu. Jangan pakai `p.teks` (judul, efek "BONK!", dan lainnya)
+kecuali diminta. Ceritakan lewat gerak, ekspresi, dan suara.
+
 ## Memegang benda
 
 Benda yang dibawa karakter harus dipegang tangannya, jangan ditaruh melayang di atas kepala.

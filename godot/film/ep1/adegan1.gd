@@ -15,8 +15,6 @@ func jalan(p) -> void:
 	p.kamera(Vector3(0, 2.4, 6.2), Vector3(0, 1.45, 1.6), 3.0)
 	p.musik("santai", 9.0)
 	p.suara("bintang")
-	p.teks("POPONUIS", 2.8, Vector2(0.5, 0.14), 120)
-	p.teks("The Home Flower", 2.8, Vector2(0.5, 0.22), 58, Color("ffffff"))
 	await p.tunggu(2.0)
 
 	orang.ekspresi("senang")

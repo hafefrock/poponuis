@@ -45,7 +45,6 @@ func jalan(p) -> void:
 	tikus.main("surprised")
 	tikus.ekspresi("takut")
 	p.suara("kaget")
-	p.teks("!", 0.8, Vector2(0.68, 0.3), 160)
 	kucing.ancang(0.7, 0.55, 1.75)
 	await p.tunggu(0.8)
 
