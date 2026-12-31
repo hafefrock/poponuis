@@ -12,6 +12,7 @@ var kamera_obj := Camera3D.new()
 var lihat := Vector3(0, 1.6, 0)
 var _posisi := Vector3(0, 2.2, 10)   # posisi kamera tanpa getaran
 var waktu := 0.0
+var tegak := false         # video 9:16
 var halus := false          # true kalau renderer Forward+ (bayangan lembut)
 var daftar_karakter: Array = []
 var daftar_suara: Array = []
@@ -23,7 +24,9 @@ var _file_suara := ""
 
 func _ready() -> void:
 	halus = RenderingServer.get_rendering_device() != null
-	kamera_obj.fov = 40
+	var ukuran := get_viewport().get_visible_rect().size
+	tegak = ukuran.y > ukuran.x
+	kamera_obj.fov = 52 if tegak else 40     # fov tegak lurus; layar tegak sempit ke samping
 	add_child(kamera_obj)
 	_pinggir_gelap()
 	kamera_obj.position = _posisi
@@ -288,7 +291,7 @@ func dua(a, b, detik := 0.0, tinggi := 2.0) -> void:
 	var tengah: Vector3 = (a.objek.position + b.objek.position) * 0.5
 	var lebar: float = a.objek.position.distance_to(b.objek.position)
 	var titik := Vector3(tengah.x, 1.0, tengah.z)
-	var jauh := maxf(4.6, lebar * 1.15 + 2.6)
+	var jauh := maxf(6.0, lebar * 1.9 + 3.0) if tegak else maxf(4.6, lebar * 1.15 + 2.6)
 	var dari := _aman(_dalam(Vector3(tengah.x * 0.85, tinggi, tengah.z + jauh)), titik)
 	kamera(dari, titik, detik)
 
@@ -331,6 +334,8 @@ func _bidikan_kejaran(delta: float) -> void:
 			titik = Vector3(p.x, 0.9, p.z).lerp(titik, 0.45)
 			if _dalam(dari).distance_to(p) < 3.2:   # mentok dinding: pakai bidikan lebar
 				dari = Vector3(tengah.x * 0.7, 3.2, tengah.z + 7.5)
+	if tegak:                # layar tegak: mundur supaya semua tetap masuk
+		dari = titik + (dari - titik) * 1.3
 	dari = _aman(_dalam(dari), titik)
 	var h := 1.0 if _ikut.potong else minf(1.0, delta * 5.0)
 	_ikut.potong = false

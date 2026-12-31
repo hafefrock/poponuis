@@ -1,0 +1,8 @@
+{
+  "judul": "Episode 1 - Bunga dari Kampung",
+  "fps": 24,
+  "rasio": "9:16",
+  "adegan": ["adegan1.gd", "adegan2.gd", "adegan3.gd", "adegan4.gd"],
+  "ruangan": ["ruangTamu", "dapur"],
+  "karakter": [["poponuis", 1], ["tikus", 0], ["kucing", 0]]
+}

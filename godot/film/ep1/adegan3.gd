@@ -1,0 +1,77 @@
+# Adegan 3: kejar-kejaran di dapur. Tabrakan, bunga melayang dan mendarat di kepala Poponuis.
+extends RefCounted
+
+const P := preload("properti.gd")
+const ATAS_TIKUS := 1.35
+const ATAS_ORANG := 2.8
+
+func jalan(p) -> void:
+	p.tempat("dapur")
+	var bunga := P.bunga(p)
+	P.goyang(p, bunga, 16.0)
+	var tikus = p.karakter("tikus", 3.2, 1.6)
+	var kucing = p.karakter("kucing", 4.6, 1.6)
+	var orang = p.karakter("poponuis", 6.0, 1.6, 1)
+	bunga.position = tikus.objek.position + Vector3(0, ATAS_TIKUS, 0)
+	P.bawa(p, bunga, tikus, ATAS_TIKUS, 7.6)
+	tikus.ekspresi("takut")
+	kucing.ekspresi("marah")
+	orang.ekspresi("marah")
+
+	p.musik("kejar", 7.6)
+	p.suara("syut")
+	tikus.rute([Vector2(0.5, 0.2), Vector2(-2.8, 0.4), Vector2(-3.0, 2.4), Vector2(0.0, 2.8), Vector2(2.8, 1.6), Vector2(1.0, 0.2), Vector2(-3.6, 1.8)], 3.6)
+	kucing.kejar(tikus, 1.4, 4.2)
+	orang.kejar(kucing, 1.6, 4.2)
+	p.kejaran([tikus, kucing, orang], 2.2)
+	await p.tunggu(2.4)
+	p.suara("meong")
+	await p.tunggu(2.2)
+	p.suara("cicit")
+	await p.tunggu(2.6)
+
+	# tabrakan
+	tikus.berhenti()
+	kucing.berhenti()
+	orang.berhenti()
+	orang.posisi(0.0, 0.9)
+	orang.hadap(-3, 2.2)
+	tikus.posisi(-2.6, 2.1)
+	kucing.posisi(-4.2, 2.1)
+	p.kamera(Vector3(0, 5.2, 9.6), Vector3(0, 1.3, 1.2))
+	P.bawa(p, bunga, tikus, ATAS_TIKUS, 0.6)
+	tikus.bebas = true
+	kucing.bebas = true
+	tikus.jalan_ke(1.8, 2.3, "run", 4.5)
+	await p.tunggu(0.6)
+	p.suara("boing")
+	kucing.main("lompat")
+	p.terpental(kucing, -0.6, 1.3, 2.0, 0.55, 1.0)
+	await p.tunggu(0.55)
+
+	p.suara("gubrak")
+	p.getar(0.18, 0.5)
+	p.debu(Vector3(-0.2, 0.2, 1.4), 0.3, 12, 0.9)
+	p.teks("BONK!", 0.9, Vector2(0.5, 0.2), 150)
+	orang.main("kena")
+	orang.ekspresi("kaget")
+	orang.hadap(0, 9)
+	kucing.main("jatuh")
+	p.suara("siulJatuh")
+	P.lempar(p, bunga, Vector3(0.0, ATAS_ORANG, 0.95), 2.2, 1.5, 2.0)
+	p.kamera(Vector3(0, 4.8, 9.4), Vector3(0, 2.1, 1.0), 0.8)
+	await p.tunggu(1.5)
+
+	p.suara("gedebuk")
+	p.gepeng(orang, 0.8, 0.3)
+	p.pusing(kucing, 3.0)
+	orang.main("idle")
+	await p.tunggu(0.9)
+	tikus.hadap(0, 0.9)
+	tikus.ekspresi("kaget")
+	p.suara("ding")
+	orang.ekspresi("senang")
+	p.teks("SAFE!", 1.4, Vector2(0.5, 0.14), 130, Color("8ef0ff"))
+	p.kamera(Vector3(0, 4.2, 8.0), Vector3(0, 2.4, 1.0), 1.6)
+	p.musik("menang", 2.5)
+	await p.tunggu(2.4)

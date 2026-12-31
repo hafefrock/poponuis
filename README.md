@@ -75,7 +75,8 @@ Poponuis bukan manusia: jangan diubah jadi manusia biasa (kulitnya tetap pink, b
 ```
 
 `ruangan` dan `karakter` harus memuat **semua** yang dipakai adegan. `karakter` berisi pasangan nama dan
-nomor pakaian; pasangan yang tidak tercantum akan gagal dimuat. Ukuran video 1920x1080 (Full HD).
+nomor pakaian; pasangan yang tidak tercantum akan gagal dimuat. Ukuran video 1920x1080 (Full HD);
+tambahkan `"rasio": "9:16"` untuk video tegak 1080x1920 (TikTok, Reels, Shorts).
 
 ## Bentuk satu adegan
 

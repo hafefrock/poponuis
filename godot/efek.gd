@@ -152,8 +152,9 @@ func pusing(k, detik := 2.0) -> Signal:
 
 # Teks komik di layar, misalnya "BONK!". di = letak di layar (0..1), tengah atas bila tidak diisi.
 func teks(isi: String, detik := 1.0, di := Vector2(0.5, 0.28), besar := 120, warna := Color("ffd21f")) -> Signal:
-	# ukuran huruf ditulis untuk tinggi 720, lalu disesuaikan dengan resolusi video
-	besar = int(besar * get_viewport().get_visible_rect().size.y / 720.0)
+	# ukuran huruf ditulis untuk sisi pendek 720, lalu disesuaikan dengan resolusi video
+	var layar := get_viewport().get_visible_rect().size
+	besar = int(besar * minf(layar.x, layar.y) / 720.0)
 	var huruf := FontVariation.new()
 	huruf.base_font = ThemeDB.fallback_font
 	huruf.variation_embolden = 1.2

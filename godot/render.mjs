@@ -94,9 +94,23 @@ try {
     ? ['--rendering-driver', 'opengl3']
     : ['--rendering-method', 'forward_plus', '--rendering-driver', 'vulkan'];
   const perintah = [GODOT, '--path', PROYEK, ...mesin, '--audio-driver', 'Dummy', '--write-movie', avi, '--fixed-fps', String(fps), '--', film, adegan, catatan];
-  const layar = process.platform === 'linux' && !process.env.DISPLAY ? ['xvfb-run', '-a', '-s', '-screen 0 1920x1080x24'] : [];
+  const layar = process.platform === 'linux' && !process.env.DISPLAY ? ['xvfb-run', '-a', '-s', '-screen 0 1920x1920x24'] : [];
   const [program, ...arg] = [...layar, ...perintah];
-  execFileSync(program, arg, { stdio: 'inherit' });
+  // film.json "rasio": "9:16" -> video tegak (ukuran proyek ditukar lebar dan tingginya)
+  const timpa = join(PROYEK, 'override.cfg');
+  const semula = existsSync(timpa) ? await readFile(timpa, 'utf8') : null;
+  if (atur.rasio === '9:16') {
+    const isi = semula ?? '';
+    const [lebar, tinggi] = ['width', 'height'].map((s) => Number(isi.match(new RegExp(`viewport_${s}=(\\d+)`))?.[1]) || (s === 'width' ? 1920 : 1080));
+    const sisa = isi.replace(/^window\/size\/viewport_(width|height)=.*\n/gm, '');
+    const baru = `window/size/viewport_width=${tinggi}\nwindow/size/viewport_height=${lebar}\n`;
+    await writeFile(timpa, sisa.includes('[display]') ? sisa.replace('[display]\n', '[display]\n' + baru) : sisa + '\n[display]\n' + baru);
+  }
+  try {
+    execFileSync(program, arg, { stdio: 'inherit' });
+  } finally {
+    if (atur.rasio === '9:16') await (semula === null ? rm(timpa, { force: true }) : writeFile(timpa, semula));
+  }
 
   // 3. Suara dibuat dengan kode (Src/suara.js) lalu digabung
   const { lama, suara, musik = [] } = JSON.parse(await readFile(catatan, 'utf8'));
