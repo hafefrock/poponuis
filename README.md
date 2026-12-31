@@ -206,6 +206,14 @@ Benda diberi ukuran pegangan: `set_meta("pegang_tinggi", ...)`, `"pegang_lebar"`
 (dimiringkan supaya tidak menutupi muka). Lengan karakter pendek: dekatkan karakter ke benda sebelum
 `ambil`, taruh benda setinggi bahunya, dan buat benda cukup kecil untuk dipeluk.
 
+## Supaya tidak tembus
+
+- Karakter otomatis saling menghindar. Jangan menaruh titik tujuan di atas karakter yang jatuh.
+- Benda buatan film (bangku, meja kecil) daftarkan dengan `p.halangi(x, z, jari)`.
+- Panggil `kejar` sebelum `rute` si pemimpin, supaya jalurnya cukup lebar untuk pengejar.
+- Poponuis berkepala besar: jangan pakai animasi `happy` (lengannya menembus kepala).
+- Sebelum dikirim, periksa hasil render bingkai demi bingkai.
+
 ## Perabot
 
 `jalan_ke` dan `rute` otomatis memutari perabot bawaan ruangan (`godot/jalur.gd`). Benda tambahan

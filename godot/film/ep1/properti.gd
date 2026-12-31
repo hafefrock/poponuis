@@ -41,11 +41,12 @@ static func bangku(p) -> Node3D:
 	var g := Node3D.new()
 	g.position = TEMPAT
 	p.add_child(g)
+	p.halangi(TEMPAT.x, TEMPAT.z, 0.36)
 	var kayu := _bahan("7a3f22")
-	_benda(g, _tabung(0.44, 0.4, 0.14), _bahan("b86a35"), Vector3(0, TINGGI - 0.07, 0))
+	_benda(g, _tabung(0.32, 0.29, 0.12), _bahan("b86a35"), Vector3(0, TINGGI - 0.06, 0))
 	for i in 3:
 		var a := i * TAU / 3 + 0.5
-		var k := _benda(g, _tabung(0.06, 0.05, TINGGI - 0.1), kayu, Vector3(cos(a) * 0.26, (TINGGI - 0.1) * 0.5, sin(a) * 0.26))
+		var k := _benda(g, _tabung(0.06, 0.05, TINGGI - 0.1), kayu, Vector3(cos(a) * 0.18, (TINGGI - 0.1) * 0.5, sin(a) * 0.18))
 		k.rotation = Vector3(-sin(a) * 0.12, 0, cos(a) * 0.12)
 	return g
 

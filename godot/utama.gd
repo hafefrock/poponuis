@@ -439,6 +439,31 @@ func _ikuti_karakter(delta: float) -> void:
 	_posisi = _posisi.lerp(Vector3(tengah.x * 0.7, _ikut.tinggi, minf(9.6, tengah.z + _ikut.jarak)), h)
 	lihat = lihat.lerp(Vector3(tengah.x, 1.3, tengah.z), h)
 
+# Badan tidak boleh saling menembus: yang terlalu dekat didorong menjauh. Yang sedang di udara
+# tidak dihitung; yang sedang terbaring tidak digeser, yang lain yang menyingkir.
+func _pisahkan() -> void:
+	for i in daftar_karakter.size():
+		for j in range(i + 1, daftar_karakter.size()):
+			var a = daftar_karakter[i]
+			var b = daftar_karakter[j]
+			if not (a.objek.visible and b.objek.visible) or a.objek.position.y > 0.05 or b.objek.position.y > 0.05:
+				continue
+			var rebah_a: bool = a._gerakan == "jatuh"
+			var rebah_b: bool = b._gerakan == "jatuh"
+			var batas: float = (a.jari_badan + b.jari_badan) * (1.5 if rebah_a or rebah_b else 0.85)
+			var beda: Vector3 = b.objek.position - a.objek.position
+			var jarak := beda.length()
+			if jarak >= batas or (rebah_a and rebah_b):
+				continue
+			var dorong := (beda / jarak if jarak > 0.001 else Vector3.RIGHT) * (batas - jarak)
+			var bagian := 1.0 if rebah_b else (0.0 if rebah_a else 0.5)
+			a.objek.position -= dorong * bagian
+			b.objek.position += dorong * (1.0 - bagian)
+
+# Benda buatan film (bangku, meja kecil) ikut dihindari saat berjalan.
+func halangi(x: float, z: float, jari: float) -> void:
+	jalur.halangi(x, z, jari)
+
 func _process(delta: float) -> void:
 	waktu += delta
 	if waktu > BATAS:
@@ -447,6 +472,7 @@ func _process(delta: float) -> void:
 		return
 	for k in daftar_karakter:
 		k.perbarui(delta)
+	_pisahkan()
 	if _kamera != null:
 		_kamera.t += delta
 		var h := smoothstep(0.0, 1.0, _kamera.t / _kamera.d)

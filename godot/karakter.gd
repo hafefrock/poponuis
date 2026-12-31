@@ -127,6 +127,8 @@ func kejar(yang_dikejar, jarak := 1.3, kecepatan := 5.5) -> void:
 	_lanjut.clear()
 	_ancang = 0.0
 	_buru = yang_dikejar
+	# pengejar mengikuti jejaknya, jadi jalurnya harus cukup lebar untuk badan pengejar
+	yang_dikejar.jari_badan = maxf(yang_dikejar.jari_badan, jari_badan)
 	_jarak_buru = jarak
 	_kecepatan = kecepatan
 	main("run", 0.12)

@@ -35,6 +35,18 @@ func _tandai(a: Vector3, b: Vector3, c: Vector3) -> void:
 				if _di_peta(k):
 					_isi[k.y * UKURAN.x + k.x] = 1
 
+# Tambahan rintangan bulat (benda buatan film)
+func halangi(x: float, z: float, jari: float) -> void:
+	var n := int(ceil(jari / KOTAK))
+	var tengah := _kotak(Vector2(x, z))
+	for dy in range(-n, n + 1):
+		for dx in range(-n, n + 1):
+			var k := tengah + Vector2i(dx, dy)
+			if dx * dx + dy * dy <= n * n and _di_peta(k):
+				_isi[k.y * UKURAN.x + k.x] = 1
+	_peta.clear()
+	_daerah.clear()
+
 func _kotak(p: Vector2) -> Vector2i:
 	return Vector2i(((p - AWAL) / KOTAK).floor())
 

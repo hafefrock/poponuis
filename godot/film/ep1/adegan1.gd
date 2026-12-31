@@ -30,7 +30,7 @@ func jalan(p) -> void:
 	await p.tunggu(1.4)
 	p.suara("hmm")
 	orang.ekspresi("tertawa")
-	orang.main("happy")
+	orang.main("talk")
 	await p.tunggu(1.3)
 
 	orang.ekspresi("senang")
@@ -41,7 +41,7 @@ func jalan(p) -> void:
 	p.musik("mengendap", 6.0)
 	p.kamera(Vector3(1.3, 2.0, 6.6), Vector3(1.0, 1.2, 1.6))
 	p.kamera(Vector3(0.5, 1.9, 6.0), Vector3(0.4, 1.3, 1.6), 3.0)
-	tikus.jalan_ke(0.85, 1.9, "sneak", 1.3)
+	tikus.jalan_ke(0.85, 1.9, "walk", 1.0)
 	await tikus.sampai
 	tikus.hadap(0, 1.6)
 	tikus.main("look")

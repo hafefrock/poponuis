@@ -16,7 +16,8 @@ func jalan(p) -> void:
 	p.kamera(Vector3(0.4, 2.3, 6.8), Vector3(0.35, 1.5, 1.7))
 	await p.tunggu(0.6)
 
-	tikus.jalan_ke(0.55, 1.75, "sneak", 0.9)
+	tikus.bebas = true      # sengaja mendekat ke bangku
+	tikus.jalan_ke(0.52, 1.72, "walk", 0.8)
 	await tikus.sampai
 	tikus.hadap(0, 1.6)
 	p.kamera(Vector3(1.6, 1.7, 5.4), Vector3(0.35, 1.05, 1.7), 0.8)
@@ -48,10 +49,11 @@ func jalan(p) -> void:
 	kucing.ancang(0.7, 0.55, 1.75)
 	await p.tunggu(0.8)
 
+	tikus.bebas = false
 	p.musik("kejar", 3.6)
 	p.suara("syut")
-	tikus.rute([Vector2(2.0, 3.0), Vector2(1.0, 4.2), Vector2(6.5, 3.6)], 4.2)
 	kucing.kejar(tikus, 1.5, 4.6)
+	tikus.rute([Vector2(2.0, 3.0), Vector2(1.0, 4.2), Vector2(6.5, 3.6)], 4.2)
 	p.kamera(Vector3(0.8, 2.8, 10.0), Vector3(1.0, 1.1, 2.2), 1.2)
 	await p.tunggu(2.6)
 	kucing.berhenti()
