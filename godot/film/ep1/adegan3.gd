@@ -1,9 +1,7 @@
-# Adegan 3: kejar-kejaran di dapur. Tabrakan, bunga melayang dan mendarat di kepala Poponuis.
+# Adegan 3: kejar-kejaran di dapur. Tabrakan, bunga melayang dan ditangkap Poponuis.
 extends RefCounted
 
 const P := preload("properti.gd")
-const ATAS_TIKUS := 1.35
-const ATAS_ORANG := 2.8
 
 func jalan(p) -> void:
 	p.tempat("dapur")
@@ -12,8 +10,7 @@ func jalan(p) -> void:
 	var tikus = p.karakter("tikus", 3.2, 1.6)
 	var kucing = p.karakter("kucing", 4.6, 1.6)
 	var orang = p.karakter("poponuis", 6.0, 1.6, 1)
-	bunga.position = tikus.objek.position + Vector3(0, ATAS_TIKUS, 0)
-	P.bawa(p, bunga, tikus, ATAS_TIKUS, 7.6)
+	p.pegang(tikus, bunga)
 	tikus.ekspresi("takut")
 	kucing.ekspresi("marah")
 	orang.ekspresi("marah")
@@ -39,7 +36,6 @@ func jalan(p) -> void:
 	tikus.posisi(-2.6, 2.1)
 	kucing.posisi(-4.2, 2.1)
 	p.kamera(Vector3(0, 5.2, 9.6), Vector3(0, 1.3, 1.2))
-	P.bawa(p, bunga, tikus, ATAS_TIKUS, 0.6)
 	tikus.bebas = true
 	kucing.bebas = true
 	tikus.jalan_ke(1.8, 2.3, "run", 4.5)
@@ -53,25 +49,24 @@ func jalan(p) -> void:
 	p.getar(0.18, 0.5)
 	p.debu(Vector3(-0.2, 0.2, 1.4), 0.3, 12, 0.9)
 	p.teks("BONK!", 0.9, Vector2(0.5, 0.2), 150)
-	orang.main("kena")
 	orang.ekspresi("kaget")
 	orang.hadap(0, 9)
 	kucing.main("jatuh")
 	p.suara("siulJatuh")
-	P.lempar(p, bunga, Vector3(0.0, ATAS_ORANG, 0.95), 2.2, 1.5, 2.0)
-	p.kamera(Vector3(0, 4.8, 9.4), Vector3(0, 2.1, 1.0), 0.8)
+	p.lepas(tikus)
+	p.tangkap(orang, bunga, 2.0, 1.5)
+	p.kamera(Vector3(0, 4.6, 8.8), Vector3(0, 1.8, 1.0), 0.8)
 	await p.tunggu(1.5)
 
-	p.suara("gedebuk")
-	p.gepeng(orang, 0.8, 0.3)
+	p.suara("pop")
+	p.gepeng(orang, 0.6, 0.15)
 	p.pusing(kucing, 3.0)
-	orang.main("idle")
 	await p.tunggu(0.9)
 	tikus.hadap(0, 0.9)
 	tikus.ekspresi("kaget")
 	p.suara("ding")
 	orang.ekspresi("senang")
 	p.teks("SAFE!", 1.4, Vector2(0.5, 0.14), 130, Color("8ef0ff"))
-	p.kamera(Vector3(0, 4.2, 8.0), Vector3(0, 2.4, 1.0), 1.6)
+	p.kamera(Vector3(0, 3.6, 6.8), Vector3(0, 1.7, 1.0), 1.6)
 	p.musik("menang", 2.5)
 	await p.tunggu(2.4)

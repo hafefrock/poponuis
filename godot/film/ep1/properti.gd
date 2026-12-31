@@ -1,8 +1,9 @@
 # Benda khusus episode 1: bunga bercahaya dari planet Poponuis dan bangku kecilnya.
 extends RefCounted
 
+const BESAR := 0.72                   # ukuran bunga: pas dipeluk tikus
 const TEMPAT := Vector3(0, 0, 1.6)   # letak bangku
-const TINGGI := 0.9                  # tinggi bangku (dudukan pot)
+const TINGGI := 0.72                 # tinggi bangku (dudukan pot)
 
 static func _bahan(warna: String, cahaya := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -53,6 +54,10 @@ static func bunga(p) -> Node3D:
 	var g := Node3D.new()
 	g.position = TEMPAT + Vector3(0, TINGGI, 0)
 	p.add_child(g)
+	g.scale = Vector3.ONE * BESAR
+	g.set_meta("pegang_tinggi", 0.2 * BESAR)
+	g.set_meta("pegang_lebar", 0.28 * BESAR)
+	g.set_meta("pegang_miring", 1.1)
 	_benda(g, _tabung(0.27, 0.18, 0.34), _bahan("d9633a"), Vector3(0, 0.17, 0))
 	_benda(g, _tabung(0.31, 0.3, 0.08), _bahan("f08150"), Vector3(0, 0.36, 0))
 	var hijau := _bahan("3fae6a")
@@ -75,7 +80,7 @@ static func bunga(p) -> Node3D:
 	_benda(kepala, _bola(0.13), _bahan("7dfcf0", 1.4), Vector3(0, 0, 0.05))
 	var lampu := OmniLight3D.new()
 	lampu.light_color = Color("8ef0ff")
-	lampu.light_energy = 0.7
+	lampu.light_energy = 0.25
 	lampu.omni_range = 2.2
 	lampu.position = Vector3(0, 0.1, 0.35)
 	kepala.add_child(lampu)
@@ -89,16 +94,3 @@ static func goyang(p, b: Node3D, detik: float) -> void:
 		var t: float = u * detik
 		kepala.rotation.z = sin(t * 2.2) * 0.1
 		kepala.scale = Vector3.ONE * (1.0 + sin(t * 4.0) * 0.04))
-
-# Pot menempel di atas kepala karakter selama "detik"
-static func bawa(p, b: Node3D, k, tinggi: float, detik: float) -> void:
-	p.animasikan(detik, func(u, _d):
-		b.position = k.objek.position + Vector3(0, tinggi + absf(sin(u * detik * 11.0)) * 0.08, 0)
-		b.rotation.z = sin(u * detik * 9.0) * 0.12)
-
-# Benda melayang melengkung ke tujuan
-static func lempar(p, b: Node3D, tujuan: Vector3, tinggi: float, detik: float, putar := 0.0) -> Signal:
-	var awal := b.position
-	return p.animasikan(detik, func(u, _d):
-		b.position = awal.lerp(tujuan, u) + Vector3(0, sin(u * PI) * tinggi, 0)
-		b.rotation.z = u * putar * TAU if u < 1.0 else 0.0)

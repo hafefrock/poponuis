@@ -188,6 +188,19 @@ Lari kencang: `k.jalan_ke(x, z, "sprint", 5.0)`. `lompat kena jatuh guling` dipu
 
 Kamera ini mencari posisi yang tidak terhalang tembok atau perabot. Tetap periksa hasilnya.
 
+## Memegang benda
+
+Benda yang dibawa karakter harus dipegang tangannya, jangan ditaruh melayang di atas kepala.
+
+    await p.ambil(tikus, pot, 1.0)          # tangan menjulur, benda ditarik ke depan dada
+    p.pegang(tikus, pot)                    # langsung sudah memegang
+    p.tangkap(orang, pot, 2.0, 1.5)         # benda melayang lalu ditangkap
+    p.lepas(tikus)
+
+Benda diberi ukuran pegangan: `set_meta("pegang_tinggi", ...)`, `"pegang_lebar"`, dan `"pegang_miring"`
+(dimiringkan supaya tidak menutupi muka). Lengan karakter pendek: dekatkan karakter ke benda sebelum
+`ambil`, taruh benda setinggi bahunya, dan buat benda cukup kecil untuk dipeluk.
+
 ## Perabot
 
 `jalan_ke` dan `rute` otomatis memutari perabot bawaan ruangan (`godot/jalur.gd`). Benda tambahan

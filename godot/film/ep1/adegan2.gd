@@ -2,7 +2,6 @@
 extends RefCounted
 
 const P := preload("properti.gd")
-const ATAS_TIKUS := 1.35
 
 func jalan(p) -> void:
 	p.tempat("ruangTamu")
@@ -17,23 +16,25 @@ func jalan(p) -> void:
 	p.kamera(Vector3(0.4, 2.3, 6.8), Vector3(0.35, 1.5, 1.7))
 	await p.tunggu(0.6)
 
-	tikus.main("lompat")
-	p.suara("boing")
-	P.lempar(p, bunga, tikus.objek.position + Vector3(0, ATAS_TIKUS, 0), 0.8, 0.6)
-	await p.tunggu(0.6)
+	tikus.jalan_ke(0.55, 1.75, "sneak", 0.9)
+	await tikus.sampai
+	tikus.hadap(0, 1.6)
+	p.kamera(Vector3(1.6, 1.7, 5.4), Vector3(0.35, 1.05, 1.7), 0.8)
+	await p.tunggu(0.4)
+	p.suara("tik")
+	await p.ambil(tikus, bunga, 1.0)
 	p.suara("pop")
-	P.bawa(p, bunga, tikus, ATAS_TIKUS, 30.0)
-	tikus.hadap(0.85, 9)
-	tikus.main("happy")
+	tikus.hadap(1.4, 9)
 	tikus.ekspresi("tertawa")
 	p.suara("cicit")
-	await p.tunggu(1.4)
+	p.kamera(Vector3(1.0, 1.6, 5.2), Vector3(0.45, 1.0, 1.8), 1.0)
+	await p.tunggu(1.3)
 
 	kucing.ekspresi("kaget")
 	kucing.jalan_ke(-1.7, 2.3, "walk", 2.4)
 	p.kamera(Vector3(-0.4, 2.5, 8.4), Vector3(-0.4, 1.3, 2.0), 0.8)
 	await kucing.sampai
-	kucing.hadap(0.85, 1.9)
+	kucing.hadap(0.55, 1.75)
 	p.suara("meong")
 	kucing.ekspresi("marah")
 	p.reaksi(kucing, 3.2, 0.5)
@@ -45,7 +46,7 @@ func jalan(p) -> void:
 	tikus.ekspresi("takut")
 	p.suara("kaget")
 	p.teks("!", 0.8, Vector2(0.68, 0.3), 160)
-	kucing.ancang(0.7, 0.85, 1.9)
+	kucing.ancang(0.7, 0.55, 1.75)
 	await p.tunggu(0.8)
 
 	p.musik("kejar", 3.6)
@@ -57,6 +58,7 @@ func jalan(p) -> void:
 	kucing.berhenti()
 	kucing.posisi(9.0, 4.0)
 	tikus.posisi(9.5, 3.0)
+	bunga.visible = false
 
 	orang.objek.visible = true
 	orang.posisi(-3.6, 2.0)

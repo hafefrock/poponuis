@@ -6,6 +6,7 @@ const Jalur := preload("res://jalur.gd")
 const Mocap := preload("res://mocap.gd")
 const Karakter := preload("res://karakter.gd")
 const Tempat := preload("res://tempat.gd")
+const Pegang := preload("res://pegang.gd")
 const BATAS := 600.0   # pengaman: satu adegan paling lama 10 menit
 
 var kamera_obj := Camera3D.new()
@@ -21,6 +22,7 @@ var _tunggu: Array = []     # [sisa detik, sinyal]
 var _kamera = null          # gerak kamera yang sedang berjalan
 var _ikut = null            # kamera sedang mengikuti karakter
 var _file_suara := ""
+var _pegangan := {}         # karakter -> benda yang sedang dipegang
 
 func _ready() -> void:
 	halus = RenderingServer.get_rendering_device() != null
@@ -188,6 +190,87 @@ func keju(x := 0.0, y := 0.0, z := 0.0, besar := 1.0) -> Node3D:
 	bentuk.scale = Vector3.ONE * besar
 	add_child(bentuk)
 	return bentuk
+
+# ---- Memegang benda dengan kedua tangan ----
+# Ukuran pegangan diambil dari benda.set_meta: "pegang_tinggi" (titik pegang di atas titik asal
+# benda), "pegang_lebar" (setengah lebar), "pegang_miring" (radian, supaya tidak menutupi muka).
+
+# Tangan menjulur ke benda, lalu benda ditarik ke depan dada. Dekatkan karakter ke benda dulu.
+func ambil(k, benda: Node3D, detik := 0.8) -> Signal:
+	var g := _pegangan_baru(k, benda)
+	var asal := benda.position
+	var miring := benda.rotation.z
+	return animasikan(detik, func(u, _d):
+		g.julur = smoothstep(0.0, 0.4, u)
+		g.tarik = smoothstep(0.45, 1.0, u)
+		g.asal = asal
+		g.miring_asal = miring)
+
+# Langsung sudah memegang (misalnya di awal adegan)
+func pegang(k, benda: Node3D) -> void:
+	var g := _pegangan_baru(k, benda)
+	g.julur = 1.0
+	g.tarik = 1.0
+
+# Benda melayang melengkung ke arah karakter, tangannya terangkat menyambut
+func tangkap(k, benda: Node3D, tinggi := 1.5, detik := 1.0, putar := 1.0) -> Signal:
+	var g := _pegangan_baru(k, benda)
+	g.asal = benda.position
+	g.lempar = tinggi
+	g.putar = putar
+	return animasikan(detik, func(u, _d):
+		g.julur = smoothstep(0.35, 0.85, u)
+		g.tarik = u)
+
+# Lepaskan: benda tetap di tempatnya, lengan kembali ke animasi biasa
+func lepas(k) -> void:
+	if _pegangan.has(k):
+		for m in _pegangan[k].lengan:
+			m.queue_free()
+		_pegangan.erase(k)
+
+func _pegangan_baru(k, benda: Node3D) -> Dictionary:
+	lepas(k)
+	var lengan: Array = []
+	for t in k.objek.find_children("*", "Skeleton3D", true, false):
+		if t.find_bone("UpperArm_L") >= 0:
+			var m := Pegang.new()
+			m.influence = 0.0
+			t.add_child(m)
+			lengan.append(m)
+	assert(not lengan.is_empty(), "Karakter tidak punya lengan untuk memegang")
+	var g := {"benda": benda, "lengan": lengan, "julur": 0.0, "tarik": 0.0, "asal": benda.position,
+		"miring_asal": 0.0, "lempar": 0.0, "putar": 0.0}
+	_pegangan[k] = g
+	return g
+
+func _atur_pegangan() -> void:
+	for k in _pegangan:
+		var g: Dictionary = _pegangan[k]
+		var benda: Node3D = g.benda
+		var t: Skeleton3D = g.lengan[0].get_skeleton()
+		var titik := func(nama: String) -> Vector3:
+			return t.global_transform * t.get_bone_global_pose(t.find_bone(nama)).origin
+		var bahu: Vector3 = titik.call("UpperArm_L")
+		var panjang: float = bahu.distance_to(titik.call("Forearm_L")) + titik.call("Forearm_L").distance_to(titik.call("Hand_L"))
+		var depan: Vector3 = k.objek.global_transform.basis.z.normalized()
+		var samping: Vector3 = k.objek.global_transform.basis.x.normalized()
+		var dada: Vector3 = titik.call("Chest") + depan * panjang * 0.7 + Vector3.DOWN * panjang * 0.15
+		var tinggi: float = benda.get_meta("pegang_tinggi", 0.15)
+		var lebar: float = benda.get_meta("pegang_lebar", 0.18)
+		var tarik: float = g.tarik
+		var miring: float = lerpf(g.miring_asal, benda.get_meta("pegang_miring", 0.0), tarik)
+		var putar: float = g.putar * TAU * tarik if tarik < 1.0 else 0.0
+		var dasar := Basis(depan, miring + putar) * Basis(Vector3.UP, k.objek.rotation.y * tarik)
+		var genggam: Vector3 = (g.asal + Vector3(0, tinggi, 0)).lerp(dada, tarik) + Vector3(0, sin(tarik * PI) * g.lempar, 0)
+		benda.transform = Transform3D(dasar.scaled_local(benda.scale), genggam - dasar * Vector3(0, tinggi, 0))
+		# sebelum benda sampai (ditangkap), tangan menunggu di depan dada
+		var tuju: Vector3 = dada if g.lempar > 0.0 else genggam
+		for m in g.lengan:
+			m.influence = g.julur
+			m.depan = depan
+			m.kiri = tuju + samping * lebar
+			m.kanan = tuju - samping * lebar
 
 # Bunyi dari Src/suara.js: tik pop ding boing kaget syut siulJatuh gedebuk plak gubrak pecah bintang cicit meong hmm langkah gagal
 # Ini hanya EFEK suara. Untuk musik pakai musik() di bawah, jangan suara("musik...").
@@ -377,6 +460,7 @@ func _process(delta: float) -> void:
 		else:
 			_ikuti_karakter(delta)
 	_jalankan_efek(delta)
+	_atur_pegangan()
 	kamera_obj.position = _posisi
 	kamera_obj.look_at(lihat)
 	kamera_obj.position += guncang
